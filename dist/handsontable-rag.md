@@ -515,6 +515,51 @@ Use in cells: `=A1 * TAX_RATE`
 />
 ```
 
+### Formula builder (v19.0+)
+
+The `FormulaBuilder` plugin adds a formula bar, an inline formula editor with colored references, reference
+picking, autocomplete, function help, and formula error indicators on top of the Formulas plugin. It needs
+the separate `hyperformula-ui` package and a Formulas plugin that has an engine. The docs name `hyperformula-ui`
+0.3.6 as the tested version, because the 0.x line can change its API in a minor version.
+
+```bash
+npm install hyperformula hyperformula-ui@0.3.6
+```
+
+```jsx
+import { HyperFormula } from 'hyperformula';
+import * as formulaBuilder from 'hyperformula-ui';
+
+<HotTable
+  columns={[{ editor: 'formula' }, { editor: 'formula' }]}
+  formulas={{ engine: HyperFormula }}
+  formulaBuilder={{ builder: formulaBuilder, showFormulaBar: true }}
+/>
+```
+
+- **`formulaBuilder` is an object, never `true`.** `builder` (the `hyperformula-ui` module namespace) is required.
+  `showFormulaBar` (default `false`), `popups` and `direction` (`'ltr'` or `'rtl'`) are optional. `true`, `{}`,
+  or an object without `builder` logs a warning and the plugin stays disabled. It also stays disabled when the
+  Formulas plugin is off or has no engine.
+- **The formula editor is opt-in per cell.** Set `editor: 'formula'` on the cells, columns, or grid that use it.
+  In the React wrapper the top-level `editor` prop is reserved for React component editors, so use
+  `hotEditor="formula"` for the whole grid, or `editor: 'formula'` per column in `columns`. While the plugin is
+  disabled, such cells stay editable but open a bare textarea.
+- **`popups` keys:** `showClose`; `suggestions` (`showKeyboardHelp`, `showNamedExpressions`, `showClose`,
+  `container`); `fnHelp` (`showClose`, `container`); `error` (`showClose`). They change what a popup shows,
+  add a close button, or dock the popup into an element. The docs describe no switch that turns a popup off, and
+  `autocomplete` or `functionHelp` are not options.
+- **Keys in the editor:** arrow keys move a reference cursor when a reference is valid at the caret (after `=`,
+  an operator, an argument separator, or an opening parenthesis); Shift + arrows extend it into a range;
+  Cmd/Ctrl + arrows jump to the edge of the data block; F2 switches point mode on or off; F4 cycles the
+  reference at the caret between `A1`, `$A$1`, `A$1`, and `$A1`; F6 moves the editor between the formula bar and
+  the cell. Clicking or dragging cells and headers also inserts references.
+- `registerAllModules()` and the full `handsontable` package register the plugin. With individual imports,
+  register `Formulas` and `FormulaBuilder` yourself.
+
+Guide: https://handsontable.com/docs/react-data-grid/formula-builder/
+API: https://handsontable.com/docs/react-data-grid/api/formula-builder/
+
 ### Known limitations
 
 - Formulas don't work with nested object data.
@@ -829,7 +874,7 @@ before you upgrade.
 
 **Deprecated, removed in 20.0:** `spliceCol()` and `spliceRow()` (use `populateFromArray()` or `alter()`), writing past the last column of an object data source, the `sr-SP` language code (use `sr-Latn-RS`), the Formulas plugin's `registerShortcuts()` and `unregisterShortcuts()` (no-ops since 19.0; remove the calls, nothing replaces them), four `MergedCellsCollection` methods, `getStartMostColumnIndex()`, `getEndMostColumnIndex()`, `getTopMostRowIndex()` and `getBottomMostRowIndex()` (remove the calls; there is no replacement), the `iconsMap` theme helper (use `iconStyles()`), and the Angular `NON_COMMERCIAL_LICENSE` constant.
 
-**New in 19.0** (no migration needed): a built-in XLSX engine and the `ImportFile` plugin (see `references/data-workflows.md`), the `FormulaBuilder`, `SheetsBar`, `ViewState` and `AsyncValues` plugins, row selection checkboxes (`rowSelection`), row ids (`rowId`), `fixedColumnsEnd`, `autoLink`, `maxLength`, `emptyValue`, `renderMode`, and `validateSettings()` from `handsontable/settingsSchema`. Guides are listed in `references/docs-map.md`.
+**New in 19.0** (no migration needed): a built-in XLSX engine and the `ImportFile` plugin (see `references/data-workflows.md`), the `FormulaBuilder` plugin (see "Formula builder (v19.0+)" above), `SheetsBar`, `ViewState` and `AsyncValues` plugins, row selection checkboxes (`rowSelection`), row ids (`rowId`), `fixedColumnsEnd`, `autoLink`, `maxLength`, `emptyValue`, `renderMode`, and `validateSettings()` from `handsontable/settingsSchema`. Guides are listed in `references/docs-map.md`.
 
 This list is a selection. For anything not on it, read the migration guide: https://handsontable.com/docs/react-data-grid/migration-from-18.1-to-19.0/
 
@@ -1926,6 +1971,7 @@ to point users to the right page. Links default to the React docs; replace `reac
 ## Formulas (HyperFormula in Handsontable DataGrid)
 - Formula calculation guide: https://handsontable.com/docs/react-data-grid/formula-calculation/
 - Formula builder (v19.0+): https://handsontable.com/docs/react-data-grid/formula-builder/
+- Formula builder API (v19.0+): https://handsontable.com/docs/react-data-grid/api/formula-builder/
 - Formulas plugin API: https://handsontable.com/docs/react-data-grid/api/formulas/
 - HyperFormula built-in functions list: https://hyperformula.handsontable.com/docs/guide/built-in-functions.html
 - HyperFormula configuration options: https://hyperformula.handsontable.com/docs/guide/configuration-options.html
