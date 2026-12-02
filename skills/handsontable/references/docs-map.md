@@ -93,6 +93,7 @@ to point users to the right page. Links default to the React docs; replace `reac
 ## Formulas (HyperFormula in Handsontable DataGrid)
 - Formula calculation guide: https://handsontable.com/docs/react-data-grid/formula-calculation/
 - Formula builder (v19.0+): https://handsontable.com/docs/react-data-grid/formula-builder/
+- Formula builder API (v19.0+): https://handsontable.com/docs/react-data-grid/api/formula-builder/
 - Formulas plugin API: https://handsontable.com/docs/react-data-grid/api/formulas/
 - HyperFormula built-in functions list: https://hyperformula.handsontable.com/docs/guide/built-in-functions.html
 - HyperFormula configuration options: https://hyperformula.handsontable.com/docs/guide/configuration-options.html
