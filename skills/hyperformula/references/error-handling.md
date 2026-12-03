@@ -67,4 +67,4 @@ return new CellError(ErrorType.DIV_BY_ZERO);
 | `#DIV/0!` | Division by zero, including empty cells coerced to 0 |
 | `#NUM!` | Out-of-range numeric result (e.g. `SQRT(-1)`) |
 | `#N/A` | Lookup miss (`MATCH`, `VLOOKUP`) or propagated from an upstream `#N/A` |
-| `#LIC!` | License: a missing, invalid, or expired key makes every function except `VERSION` and `OFFSET` return it; with a proprietary key that grants only a subset of functions (v3.5+), a function the key does not include returns it |
+| `#LIC!` | License: in v4.0+, `'gpl-v3'` is invalid and every function except `VERSION` and `OFFSET` returns `#LIC!`; use a commercial key. With a proprietary key that grants only a subset of functions (v3.5+), a function the key does not include also returns it |

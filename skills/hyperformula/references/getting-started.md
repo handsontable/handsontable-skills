@@ -16,7 +16,7 @@ npm install hyperformula
 ### CDN (jsDelivr, pinned version)
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/hyperformula@3.5.0/dist/hyperformula.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hyperformula@4.0.0/dist/hyperformula.full.min.js"></script>
 ```
 
 ### Node.js
@@ -25,7 +25,7 @@ Same npm install. Requires Node.js 13+ with full ICU for locale-aware string com
 
 ## Create an instance
 
-Every factory method requires `licenseKey`. Use `'gpl-v3'` for open-source use or your commercial key.
+Every factory method requires `licenseKey`. HyperFormula 4.0.0 requires a commercial license key — `'gpl-v3'` is no longer valid and causes every function to return `#LIC!`. Use your commercial key, or stay on HyperFormula 3.5.0 to keep using `'gpl-v3'`. See the [migration guide](https://handsontable.com/docs/hyperformula/guide/migration-from-3.x-to-4.0.html).
 
 ### `buildFromArray` — single sheet from a 2D array
 
@@ -37,7 +37,7 @@ const hf = HyperFormula.buildFromArray(
     ['10', '20', '=SUM(A1:B1)'],
     ['30', '40', '=SUM(A2:B2)'],
   ],
-  { licenseKey: 'gpl-v3' }
+  { licenseKey: 'your-commercial-license-key' }
 );
 
 console.log(hf.getCellValue({ sheet: 0, col: 2, row: 0 })); // 30
@@ -51,7 +51,7 @@ const hf = HyperFormula.buildFromSheets(
     Revenue: [['100', '200', '=SUM(A1:B1)']],
     Expenses: [['50', '=Revenue!C1 - A1']],
   },
-  { licenseKey: 'gpl-v3' }
+  { licenseKey: 'your-commercial-license-key' }
 );
 ```
 
@@ -60,7 +60,7 @@ Cross-sheet references use `SheetName!CellRef` syntax.
 ### `buildEmpty` — start empty, add sheets later
 
 ```ts
-const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' });
+const hf = HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' });
 const sheetName = hf.addSheet('Data');
 const sheetId = hf.getSheetId(sheetName);
 
