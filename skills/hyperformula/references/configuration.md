@@ -12,7 +12,7 @@ Pass as the second argument to any factory method.
 
 ```ts
 const hf = HyperFormula.buildEmpty({
-  licenseKey: 'gpl-v3',           // required — 'gpl-v3' for open source
+  licenseKey: 'your-commercial-license-key', // required — commercial key needed in v4; 'gpl-v3' is invalid
   precisionRounding: 10,          // decimal rounding precision (default 10; was 14 before v3)
   functionArgSeparator: ',',      // separator between function arguments
   dateFormats: ['DD/MM/YYYY', 'DD-MM-YYYY'],
@@ -33,7 +33,7 @@ HyperFormula 3.4.0 added a `stringifyCurrency: (value: number, currencyFormat: s
 
 ```ts
 const hf = HyperFormula.buildEmpty({
-  licenseKey: 'gpl-v3',
+  licenseKey: 'your-commercial-license-key',
   useArrayArithmetic: true,
   useWildcards: true,
   evaluateNullToZero: true,
@@ -49,7 +49,7 @@ const hf = HyperFormula.buildEmpty({
 Defaults already match Google Sheets behavior (`leapYear1900: false`, `useArrayArithmetic: false`).
 
 ```ts
-const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' });
+const hf = HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' });
 ```
 
 ## Config-specific pitfalls
@@ -90,7 +90,7 @@ Before v3 the default was `14`. It is now `10`. Calculations relying on the old 
 
 ```ts
 const hf = HyperFormula.buildEmpty({
-  licenseKey: 'gpl-v3',
+  licenseKey: 'your-commercial-license-key',
   precisionRounding: 14,  // pre-v3 behavior
 });
 ```

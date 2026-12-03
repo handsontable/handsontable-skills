@@ -127,6 +127,7 @@ All links resolve to `hyperformula.handsontable.com` unless noted.
 - 0.6 → 1.0 migration: https://hyperformula.handsontable.com/docs/guide/migration-from-0.6-to-1.0.html
 - 1.x → 2.0 migration: https://hyperformula.handsontable.com/docs/guide/migration-from-1.x-to-2.0.html
 - 2.x → 3.0 migration: https://hyperformula.handsontable.com/docs/guide/migration-from-2.x-to-3.0.html
+- 3.x → 4.0 migration: https://handsontable.com/docs/hyperformula/guide/migration-from-3.x-to-4.0.html
 
 ### API Reference
 - API overview: https://hyperformula.handsontable.com/docs/api/
@@ -148,7 +149,7 @@ All links resolve to `hyperformula.handsontable.com` unless noted.
 
 ---
 
-> **Last updated: 2026-10-09 · Aligned with HyperFormula 3.5.0.**
+> **Last updated: 2026-12-02 · Aligned with HyperFormula 4.0.0.**
 > If the user is on a newer release, confirm API shape against the latest docs (see the **Release notes** link above) before relying on this file.
 
 ---
@@ -351,7 +352,7 @@ Pass as the second argument to any factory method.
 
 ```ts
 const hf = HyperFormula.buildEmpty({
-  licenseKey: 'gpl-v3',           // required — 'gpl-v3' for open source
+  licenseKey: 'your-commercial-license-key', // required — commercial key needed in v4; 'gpl-v3' is invalid
   precisionRounding: 10,          // decimal rounding precision (default 10; was 14 before v3)
   functionArgSeparator: ',',      // separator between function arguments
   dateFormats: ['DD/MM/YYYY', 'DD-MM-YYYY'],
@@ -372,7 +373,7 @@ HyperFormula 3.4.0 added a `stringifyCurrency: (value: number, currencyFormat: s
 
 ```ts
 const hf = HyperFormula.buildEmpty({
-  licenseKey: 'gpl-v3',
+  licenseKey: 'your-commercial-license-key',
   useArrayArithmetic: true,
   useWildcards: true,
   evaluateNullToZero: true,
@@ -388,7 +389,7 @@ const hf = HyperFormula.buildEmpty({
 Defaults already match Google Sheets behavior (`leapYear1900: false`, `useArrayArithmetic: false`).
 
 ```ts
-const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' });
+const hf = HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' });
 ```
 
 ## Config-specific pitfalls
@@ -429,7 +430,7 @@ Before v3 the default was `14`. It is now `10`. Calculations relying on the old 
 
 ```ts
 const hf = HyperFormula.buildEmpty({
-  licenseKey: 'gpl-v3',
+  licenseKey: 'your-commercial-license-key',
   precisionRounding: 14,  // pre-v3 behavior
 });
 ```
@@ -475,7 +476,7 @@ HyperFormula.registerFunctionPlugin(MyPlugin, translations);
 
 const hf = HyperFormula.buildFromArray(
   [['World', '=GREET(A1)']],
-  { licenseKey: 'gpl-v3' }
+  { licenseKey: 'your-commercial-license-key' }
 );
 console.log(hf.getCellValue({ sheet: 0, col: 1, row: 0 })); // "Hello, World!"
 ```
@@ -686,7 +687,7 @@ return new CellError(ErrorType.DIV_BY_ZERO);
 | `#DIV/0!` | Division by zero, including empty cells coerced to 0 |
 | `#NUM!` | Out-of-range numeric result (e.g. `SQRT(-1)`) |
 | `#N/A` | Lookup miss (`MATCH`, `VLOOKUP`) or propagated from an upstream `#N/A` |
-| `#LIC!` | License: a missing, invalid, or expired key makes every function except `VERSION` and `OFFSET` return it; with a proprietary key that grants only a subset of functions (v3.5+), a function the key does not include returns it |
+| `#LIC!` | License: in v4.0+, `'gpl-v3'` is invalid and every function except `VERSION` and `OFFSET` returns `#LIC!`; use a commercial key. With a proprietary key that grants only a subset of functions (v3.5+), a function the key does not include also returns it |
 
 ---
 
@@ -702,6 +703,10 @@ Cross-cutting gotchas that aren't tied to a specific API or config option. Autho
 ## Error handling
 
 See [error-handling.md](error-handling.md) — checking `CellError`, `ErrorType` enum, `getCellValueDetailedType`, common error causes.
+
+## `gpl-v3` license key is invalid in v4.0.0 (breaking)
+
+HyperFormula 4.0.0 changed its license from GPLv3 to a proprietary license. The `'gpl-v3'` key is no longer accepted: every function call returns `#LIC!` and license-gated API methods throw `LicenseCapabilityMissingError`. Use a commercial license key. To keep using `'gpl-v3'`, stay on HyperFormula 3.5.0 (which remains available under GPLv3 but will not receive further updates). See the [migration guide](https://handsontable.com/docs/hyperformula/guide/migration-from-3.x-to-4.0.html).
 
 ## Always call `destroy()` in long-running apps
 
@@ -764,6 +769,21 @@ Before 3.5.0, passing a stride greater than the window size returned `#VALUE!`. 
 
 The `VERSION` function now returns only the HyperFormula version string (e.g. `HyperFormula v3.5.0`) without the license key status appended. Code that parsed the old format must be updated.
 
+## Breaking changes in v4.0.0
+
+Several formula behaviors changed to match Microsoft Excel more closely. Key items to audit when upgrading from 3.x:
+
+- **`#CALC!` error added** (`ErrorType.CALC`): `FILTER` and `UNIQUE` return `#CALC!` instead of `#N/A` for an empty result; `SEQUENCE` returns `#CALC!` instead of `#VALUE!` when rows/columns truncate to 0; `TEXTJOIN` and the new `CONCAT` return `#CALC!` when the result exceeds 32,767 characters. `IFNA()`/`ISNA()` no longer catch `#CALC!` — use `IFERROR()`/`ISERROR()` instead. Custom language packs must add `errors.CALC` or `registerLanguage()` throws `MissingTranslationError`.
+- **`INDEX` behavior changed**: a row/column past the range returns `#REF!` (was `#NUM!`); fractional row/column is truncated; row or column of `0` returns the whole column/row (spilled); `area_num` argument now accepted.
+- **`FILTER` `include` argument**: text values (including `""` and `"TRUE"`) now return `#VALUE!` instead of being dropped or kept. Return `FALSE()` instead of `""` in condition columns.
+- **Empty text `""` in arithmetic**: `=""+1` and similar now return `#VALUE!` instead of treating `""` as `0`, matching Excel. Wrap references in `N()` or return `0` instead of `""` from `IF`.
+- **Aggregations through `INDEX`/`IF`/etc.**: `SUM`, `AVERAGE`, `MAX`, etc. now ignore text, booleans, and blanks reached through `INDEX`, `CHOOSE`, `IF`, `IFS`, `SWITCH`, `XLOOKUP`, named expressions, or parentheses — matching Excel. Wrap in `N()` to count booleans as before.
+- **`evaluateNullToZero` API change**: with this option on, `getCellValue()`, `getSheetValues()`, etc. now return `0` for empty cells (was `null`). Use `isCellEmpty()` to detect empty cells.
+- **Polish/Turkish function name changes**: `ROCZ.PRZYCH` now maps to `DURATION` (was `PDURATION`); use `O.CZAS.TRWANIA` for `PDURATION`. `DEĞER` now maps to `PRICE` (was `VALUE`); use `SAYIYAÇEVİR` for `VALUE`.
+- **`TEXT` function**: supports advanced formats (`#,##0.00`, positive/negative/zero sections). Some masks now return different text or `#VALUE!`. `stringifyDateTime`/`stringifyDuration` callbacks now receive the mask without its color tag (e.g. `[Red]`).
+
+See the full [3.x to 4.0 migration guide](https://handsontable.com/docs/hyperformula/guide/migration-from-3.x-to-4.0.html).
+
 ## Known hard limits
 
 - **Single workbook per instance** — no multi-workbook support.
@@ -793,7 +813,7 @@ npm install hyperformula
 ### CDN (jsDelivr, pinned version)
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/hyperformula@3.5.0/dist/hyperformula.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hyperformula@4.0.0/dist/hyperformula.full.min.js"></script>
 ```
 
 ### Node.js
@@ -802,7 +822,7 @@ Same npm install. Requires Node.js 13+ with full ICU for locale-aware string com
 
 ## Create an instance
 
-Every factory method requires `licenseKey`. Use `'gpl-v3'` for open-source use or your commercial key.
+Every factory method requires `licenseKey`. HyperFormula 4.0.0 requires a commercial license key — `'gpl-v3'` is no longer valid and causes every function to return `#LIC!`. Use your commercial key, or stay on HyperFormula 3.5.0 to keep using `'gpl-v3'`. See the [migration guide](https://handsontable.com/docs/hyperformula/guide/migration-from-3.x-to-4.0.html).
 
 ### `buildFromArray` — single sheet from a 2D array
 
@@ -814,7 +834,7 @@ const hf = HyperFormula.buildFromArray(
     ['10', '20', '=SUM(A1:B1)'],
     ['30', '40', '=SUM(A2:B2)'],
   ],
-  { licenseKey: 'gpl-v3' }
+  { licenseKey: 'your-commercial-license-key' }
 );
 
 console.log(hf.getCellValue({ sheet: 0, col: 2, row: 0 })); // 30
@@ -828,7 +848,7 @@ const hf = HyperFormula.buildFromSheets(
     Revenue: [['100', '200', '=SUM(A1:B1)']],
     Expenses: [['50', '=Revenue!C1 - A1']],
   },
-  { licenseKey: 'gpl-v3' }
+  { licenseKey: 'your-commercial-license-key' }
 );
 ```
 
@@ -837,7 +857,7 @@ Cross-sheet references use `SheetName!CellRef` syntax.
 ### `buildEmpty` — start empty, add sheets later
 
 ```ts
-const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' });
+const hf = HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' });
 const sheetName = hf.addSheet('Data');
 const sheetId = hf.getSheetId(sheetName);
 
@@ -876,7 +896,7 @@ import { markRaw } from 'vue';
 import { HyperFormula } from 'hyperformula';
 
 const hf = markRaw(
-  HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' })
+  HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' })
 );
 ```
 
@@ -891,7 +911,7 @@ import { HyperFormula } from 'hyperformula';
 
 export function useHyperFormula() {
   const hf = markRaw(
-    HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' })
+    HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' })
   );
 
   // Free internal data structures when the component unmounts.
@@ -918,7 +938,7 @@ import { HyperFormula } from 'hyperformula';
 export const useCalcStore = defineStore('calc', {
   state: () => ({
     hf: markRaw(
-      HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' })
+      HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' })
     ),
   }),
 });

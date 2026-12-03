@@ -35,7 +35,7 @@ HyperFormula.registerFunctionPlugin(MyPlugin, translations);
 
 const hf = HyperFormula.buildFromArray(
   [['World', '=GREET(A1)']],
-  { licenseKey: 'gpl-v3' }
+  { licenseKey: 'your-commercial-license-key' }
 );
 console.log(hf.getCellValue({ sheet: 0, col: 1, row: 0 })); // "Hello, World!"
 ```
