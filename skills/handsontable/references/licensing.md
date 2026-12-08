@@ -1,7 +1,6 @@
 # Licensing and the License Key
 
-How Handsontable DataGrid is licensed, which keys block the grid, and how to pass a key in every
-environment.
+How Handsontable DataGrid is licensed, which keys block the grid, and where the key goes.
 
 ## License kinds and plans
 

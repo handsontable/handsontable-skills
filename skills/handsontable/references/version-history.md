@@ -1,8 +1,8 @@
 # Version History (v17.0 – v19.0)
 
 Breaking changes, behavior changes, and new features for each Handsontable DataGrid release, newest
-first. The latest version is 19.0.0 (November 2026). Each list is a selection: for anything not on it,
-read the migration guide linked under the version. Docs for one version live under
+first. The latest version is 19.0.0 (November 2026). The lists are a selection: for anything not on
+them, read the migration guide where one is linked. Docs for one version live under
 `/docs/<version>/react-data-grid/` (for example `/docs/17.0/react-data-grid/`).
 
 For code changes, also run the codemods described under Helper Scripts in `SKILL.md`:
@@ -67,7 +67,7 @@ behavior change that can block an unconfigured grid, and a large performance bat
   upgrading. See `references/licensing.md`.
 - **New `intl-datetime` cell type:** combined date-and-time values — ISO 8601 source data,
   `dateTimeFormat` (`Intl.DateTimeFormat` options object), native date-time picker, and sorting /
-  filtering / Excel-export support. See "Dates and times in detail" under v18.0 below.
+  filtering / Excel-export support. See "Dates, times and numbers in detail" under v18.0 below.
 - **New selection interactions:** the `selectionHandles` option shows draggable handles at each
   edge midpoint of a selected range for resizing the selection, and the `moveCells` option moves a
   cell selection to a new location by dragging its border. New hooks that ship with them:
@@ -193,7 +193,7 @@ applied inside the wrapper instead of around it.
 
 - **New plugins:** DataProvider (server-side row loading via `dataProvider` option), Notification (toast notifications).
 - **NestedHeaders rowspan:** column headers can now span multiple header rows.
-- **ExportFile:** XLSX export added; the `columnHeaders` option was renamed to `colHeaders` (see Common Pitfalls).
+- **ExportFile:** XLSX export added; the `columnHeaders` option was renamed to `colHeaders` (19.0 ignores `columnHeaders` with a console warning; see v19.0 above).
 - **Angular wrapper:** modernized for Angular 17–19; simpler setup, fewer deps.
 - **Touch:** long-press now opens the context menu on touch devices.
 - **TypeScript:** `dateFormat` option now accepts `Intl.DateTimeFormatOptions`.

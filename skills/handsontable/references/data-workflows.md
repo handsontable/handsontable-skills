@@ -148,6 +148,10 @@ The `dataProvider` option is an object with five required keys: a row-id resolve
 />
 ```
 
+**v19.0+:** `updateSettings()` no longer empties or refetches a server-backed grid; reload with
+`hot.getPlugin('dataProvider').fetchData()`. The `DataProviderOptions` type of
+`handsontable/plugins/dataProvider` is now `DataProviderFetchOptions`.
+
 ### Loading and error UI
 
 The plugin fires three hooks you can wire up as `<HotTable>` props for loading indicators and error surfaces:
