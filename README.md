@@ -270,6 +270,8 @@ threshold on any case gets no GitHub Release (and, for hyperformula, no npm publ
 
 - **A flake** (the job summary and the report show a judge or grader misreading a correct answer):
   re-run the release workflow by hand on the tag. If the grader is at fault, fix the case on main too.
+- **An infrastructure failure** (missing secret, API error, the cost ceiling): fix the cause, then re-run
+  the release workflow by hand on the tag.
 - **A real regression:** fix the skill on main, delete the tag (`git push origin --delete <skill>/v<version>`),
   and run `release-on-merge.yml` by hand (or merge the next PR): it tags main again and releases the fix.
 

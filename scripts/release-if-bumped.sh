@@ -22,7 +22,7 @@
 # Idempotent: a tag that already has a GitHub Release is left alone; a tag
 # without one (an earlier run pushed it, then the dispatch or the release
 # failed) is dispatched again, unless that release run failed in its eval
-# gate (then it warns and leaves the tag to a person; README, "Evals"). Both
+# gate or is still running (then it warns and leaves the tag; README, "Evals"). Both
 # skills are always attempted; the exit status is non-zero if either failed.
 #
 # Run by .github/workflows/release-on-merge.yml after every merge to main.
@@ -90,15 +90,34 @@ dispatch() { # <skill> <tag>
     return 1
 }
 
-# true when the newest run of the skill's release workflow on the tag failed
-# in its eval gate (the `evals` job of evals.yml). Re-dispatching would run the
-# paid suite again on the same commit and could publish it on a lucky re-run.
-eval_gate_failed() { # <skill> <tag>
-    local run
-    run="$(gh run list --workflow "$(workflow "$1")" --branch "$2" --limit 1 \
-        --json databaseId,conclusion --jq '.[] | select(.conclusion == "failure") | .databaseId' 2>/dev/null || true)"
-    [ -n "$run" ] && gh run view "$run" --json jobs \
-        --jq '.jobs[] | select(.name | startswith("evals")) | .conclusion' 2>/dev/null | grep -qx failure
+# Prints why the tag must not be dispatched again, or nothing when it may be.
+# Looks at the newest run of the skill's release workflow on this tag's commit
+# (a deleted and re-created tag of the same name has older runs on another
+# commit). Holds the tag when that run is still going, when its eval gate (the
+# `evals` job of evals.yml) failed, or when GitHub can't be asked: dispatching
+# would run the paid suite again on the same commit and could publish it on a
+# lucky re-run.
+hold_reason() { # <skill> <tag>
+    local sha run id status conclusion
+    sha="$(git rev-parse "$2^{commit}")"
+    if ! run="$(gh run list --workflow "$(workflow "$1")" --branch "$2" --limit 20 \
+        --json databaseId,status,conclusion,headSha \
+        --jq "[.[] | select(.headSha == \"$sha\")][0] // empty | \"\(.databaseId) \(.status) \(.conclusion)\"")"; then
+        echo "could not list its release runs"
+        return
+    fi
+    [ -z "$run" ] && return
+    read -r id status conclusion <<<"$run"
+    if [ "$status" != completed ]; then
+        echo "its release run $id is still $status"
+    elif [ "$conclusion" = failure ]; then
+        local gate
+        if ! gate="$(gh run view "$id" --json jobs --jq '.jobs[] | select(.name | startswith("evals")) | .conclusion')"; then
+            echo "could not read the jobs of its release run $id"
+        elif grep -qx failure <<<"$gate"; then
+            echo "its release run $id failed the eval gate"
+        fi
+    fi
 }
 
 failed=0
@@ -120,8 +139,8 @@ for skill in handsontable hyperformula; do
         # A tag whose eval gate failed is not retried: a person decides (README, "Evals").
         if gh release view "$tag" >/dev/null 2>&1; then
             echo "$skill: $tag is tagged and released — nothing to do"
-        elif eval_gate_failed "$skill" "$tag"; then
-            echo "::warning::$skill: $tag failed its eval gate and has no GitHub Release — not dispatching again. Re-run $(workflow "$skill") on the tag by hand if the failure was a flake, or fix the skill on main and delete the tag so the next merge tags the fix (README, \"Evals\")."
+        elif hold="$(hold_reason "$skill" "$tag")" && [ -n "$hold" ]; then
+            echo "::warning::$skill: $tag has no GitHub Release, but $hold — not dispatching again. After an eval-gate failure, re-run $(workflow "$skill") on the tag by hand if it was a flake, or fix the skill on main and delete the tag so the next merge tags the fix (README, \"Evals\")."
         elif [ "$DRY_RUN" = true ]; then
             echo "$skill: $tag is tagged but has no GitHub Release — would dispatch $(workflow "$skill") again"
         else
