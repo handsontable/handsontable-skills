@@ -1,0 +1,74 @@
+name: Evals
+
+# Runs the eval cases in evals/ for one skill (scripts/run-evals.sh): each
+# case runs with this plugin loaded and in a no-plugin baseline arm, and the
+# job summary shows both scores and the delta per case.
+#
+# Called by ht-skill-release.yml and hf-skill-release.yml before they publish
+# anything, so a release tag whose skill scores below the threshold on any
+# case fails instead of shipping. The tag then exists without a GitHub
+# Release; release-on-merge.yml re-dispatches such a tag on its next run, and
+# a manual dispatch of the release workflow on the tag retries it.
+#
+# Also runs by hand (Run workflow) on any branch, e.g. to see a trim's effect
+# before merging. It is not a PR check: every run costs API credit (about 54
+# agent runs for the handsontable skill), and a required check would stall
+# dist-sync.yml's bot commits (see that file).
+#
+# Needs the ANTHROPIC_API_KEY repository secret. Without it the job fails
+# with a message saying so.
+
+on:
+  workflow_call:
+    inputs:
+      skill:
+        description: Skill whose tagged cases to run (handsontable | hyperformula)
+        required: true
+        type: string
+    secrets:
+      ANTHROPIC_API_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: Skill whose tagged cases to run
+        required: true
+        type: choice
+        options:
+          - handsontable
+          - hyperformula
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Pinned: `claude plugin eval` is new, and its flags and result format
+      # may still change. Raise the pin on purpose, with a local run first.
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.339
+
+      - name: Run evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SKILL: ${{ inputs.skill }}
+        run: HT_EVAL_OUTPUT="evals/results/$SKILL.json" ./scripts/run-evals.sh "$SKILL"
+
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-${{ inputs.skill }}
+          path: evals/results/
+          if-no-files-found: ignore

@@ -28,7 +28,20 @@ permissions:
   contents: write
 
 jobs:
+  # The eval gate (evals.yml): a case below the threshold stops the release.
+  # Skipped on a non-tag ref, so the release job below refuses that run
+  # without spending API credit first.
+  evals:
+    if: startsWith(github.ref, 'refs/tags/handsontable/v')
+    uses: ./.github/workflows/evals.yml
+    with:
+      skill: handsontable
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
   release:
+    needs: evals
+    if: ${{ !cancelled() && (needs.evals.result == 'success' || needs.evals.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
