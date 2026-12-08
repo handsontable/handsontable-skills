@@ -53,7 +53,7 @@ relevant one before writing code in its area:
 - `references/version-history.md` — breaking changes and new features of v17.0, v17.1, v18.0,
   v18.1.x and v19.0. **Read it before any upgrade, migration, or "what changed" answer**, and when
   the user is on a version older than 19.0.
-- `references/licensing.md` — license kinds, which keys block the grid, expiry, tiers, and the
+- `references/licensing.md` — license kinds, plans, which keys block the grid, expiry, tiers, and the
   Angular `NON_COMMERCIAL_LICENSE` constant. Read it for any license key or lock-screen question.
 - `references/installation.md` — vanilla JS (npm and CDN), Angular, and Vue 3 setup.
 - `references/formulas.md` — the Formulas plugin in depth: shared HyperFormula instances and
@@ -368,7 +368,8 @@ Full guide: https://handsontable.com/docs/react-data-grid/formula-calculation/
 HyperFormula functions list: https://hyperformula.handsontable.com/docs/guide/built-in-functions.html
 HyperFormula version compatibility table: https://handsontable.com/docs/react-data-grid/formula-calculation/#hyperformula-version-support
 
-For a shared or external HyperFormula instance (multi-sheet, cross-sheet references), named
+For a shared or external HyperFormula instance (multi-sheet, cross-sheet references; it needs the
+`'internal-use-in-handsontable'` license key), named
 expressions, `afterFormulasValuesUpdate`, and the v19.0 formula builder (`formulaBuilder` option,
 `hyperformula-ui` package), read `references/formulas.md` before writing code.
 
@@ -506,7 +507,7 @@ them over judging from memory, and quote their output.
 | `validate-settings.mjs <settings file>` (`.json`, or an `.mjs` that exports the object) | Checking a settings object: typos with did-you-mean (`notifications` → `notification`), removed options and hooks, hooks set per column, unknown cell types, Numbro `numericFormat`, string `dateFormat`/`timeFormat` on 18.x, missing `licenseKey` | 1 on errors |
 | `license-doctor.mjs --key-file <file>` (or the `HANDSONTABLE_LICENSE_KEY` env var, or `--stdin`) | "Will this key block the grid?" — prints the state the installed version assigns (`missing`, `invalid`, `trial_hard_stop`, `release_expired`, …) and whether it blocks; flags pasted whitespace, quotes, typographic dashes, HyperFormula keys, and the `non-commercial-and-evaluation` key that v19.0 removed. Needs 18.1+ installed; to preview an upgrade, `npm i --prefix /tmp/ht-next handsontable@latest` and pass `--ht-dir /tmp/ht-next/node_modules/handsontable` | 1 if it blocks |
 | `migrate-v18.mjs [path] --project <dir>` | Upgrading to 18.x: lists every file:line to change with the migration-guide link. `--write` applies the mechanical fixes (`handsontable/common` imports, `--ht-wrapper-border-radius`, `wrapperBorderRadius`; `correctFormat` lines only once 18.x is installed). Top-level `build/`, `dist/`, `out/`, `coverage/`, `vendor/` are skipped and listed; unknown flags are rejected | 1 if manual items remain |
-| `migrate-v19.mjs [path] --project <dir>` | Upgrading from 18.1 to 19.0: lists every file:line with the migration-guide link, in two groups. "Needs a manual change" is code that stops working or is deprecated (the removed license key, removed methods and types, `registerPlugin(Loading)` without `Dialog`, icon selectors, package versions, Browserslist targets). "Review" is behavior to check (`height: 'auto'`, `rowHeights`, `colWidths`, `beforeInit`, custom editors, and more) and does not set the exit code. `--write` applies the mechanical renames (`columnHeaders` → `colHeaders` in export calls; once 19.x is installed, `sr-SP` → `sr-Latn-RS`) | 1 if manual items remain |
+| `migrate-v19.mjs [path] --project <dir>` | Upgrading from 18.1 to 19.0: lists every file:line with the migration-guide link, in two groups. "Needs a manual change" is code that stops working or is deprecated (the removed `non-commercial-and-evaluation` key, removed methods and types, `registerPlugin(Loading)` without `Dialog`, icon `::before` / `::after` selectors, `spliceCol()` / `spliceRow()`, the package versions, Browserslist targets below the 19.0 minimum). "Review" is behavior to check (`height: 'auto'`, `rowHeights`, array or function `colWidths`, a `beforeInit` in settings, `colToProp()` / `propToCol()`, custom editors, `dropdown` with `strict: false`, an `sr-SP` string outside the `language` option) and does not set the exit code. `--write` renames `columnHeaders` to `colHeaders` in an export call and, once 19.x is installed, `sr-SP` to `sr-Latn-RS` in the `language` option and `languages/sr-SP` paths, and `srSP` to `srLatnRS` where it is imported from `handsontable/i18n` | 1 if manual items remain |
 
 All four accept `--json`. Pass a real license key through `--key-file` or the env var (e.g. from the
 user's `.env`), not `--key`, so it stays out of the command line and the transcript. The license doctor
@@ -522,7 +523,7 @@ object without applying it (guide: https://handsontable.com/docs/react-data-grid
 
 ## Common Pitfalls
 
-- **Missing or invalid `licenseKey` blocks the grid in v18.1+**: the grid is covered by a modal that cannot be closed (v18.0 showed only a notice below the grid). This typically bites environments where the notice used to be ignored — local dev, CI, end-to-end test suites, Storybook and demo builds. Pass a valid key to every instance in every environment: a trial key for evaluation, a commercial key, or the free license for non-commercial projects. In v19.0+ the `non-commercial-and-evaluation` key no longer counts as valid (v18.x accepts it). `licenseKey` is read once at initialization — recreate the instance to change it. Expiry rules and the deprecated Angular `NON_COMMERCIAL_LICENSE` constant: `references/licensing.md`.
+- **Missing or invalid `licenseKey` blocks the grid in v18.1+**: the grid is covered by a modal that cannot be closed (v18.0 showed only a notice below the grid). This typically bites environments where the notice used to be ignored — local dev, CI, end-to-end test suites, Storybook and demo builds. Pass a valid key to every instance in every environment: a trial key for evaluation, a commercial key, or the free license for non-commercial projects. In v19.0+ the `non-commercial-and-evaluation` key no longer counts as valid (v18.x accepts it). `licenseKey` is read once at initialization — recreate the instance to change its license status. Expiry rules and the deprecated Angular `NON_COMMERCIAL_LICENSE` constant: `references/licensing.md`.
 - **Not setting `height`**: always set it explicitly — `"auto"`, a pixel value, or a CSS string. Unsized grids historically collapsed or misbehaved; v18.1 fixed one such case (a grid with `width` but no `height` collapsing vertically), but an explicit height keeps sizing predictable across versions. In v19.0+ `height: 'auto'` no longer clips the grid: it grows to fit its rows and the page or the nearest scrolling ancestor scrolls it, so set a numeric `height` when the grid should scroll inside its own box.
 - **Not filtering `loadData` in `afterChange`**: The `afterChange` hook fires on initial data load with `source === 'loadData'`. Always check the source to avoid infinite loops when syncing changes back to state.
 - **Using the old wrapper packages**: v17 removed `@handsontable/react` and `@handsontable/angular`. Use `@handsontable/react-wrapper` and `@handsontable/angular-wrapper`.
@@ -555,8 +556,8 @@ v17.0, v17.1, v18.0, v18.1.x, and v19.0, with the migration-guide links. For cod
 
 What breaks in each release, in one line:
 
-- **v19.0 (November 2026):** the `non-commercial-and-evaluation` key is removed; higher minimum browser versions; with modules registered one by one, `Loading` needs `registerPlugin(Dialog)`; `rowHeights` sets an exact height (rows that grow with content need `minRowHeights` or `autoRowSize`); `saveManualColumnWidths()` and its siblings throw a `TypeError`; `height: 'auto'` no longer clips the grid; undo and redo restore a recorded state; the React and Angular wrappers pass only changed settings; `afterChange` passes `AppliedCellChange[]`; a custom editor's `setValue()` receives the cell value, not a string.
-- **v18.1 (minor):** a missing or invalid license key blocks the grid; new `intl-datetime` cell type; a header click sorts on mouse up, only on the label.
+- **v19.0 (November 2026):** the `non-commercial-and-evaluation` key is removed; higher minimum browser versions; with modules registered one by one, `Loading` needs `registerPlugin(Dialog)`; `rowHeights` sets an exact height (rows that grow with content need `minRowHeights` or `autoRowSize`); `saveManualColumnWidths()` and its siblings throw a `TypeError`; a `beforeInit` callback in settings now runs, before the data loads; `height: 'auto'` no longer clips the grid; undo and redo restore a recorded state; the React and Angular wrappers pass only changed settings; `afterChange` passes `AppliedCellChange[]`; a custom editor's `setValue()` receives the cell value, not a string.
+- **v18.1 (minor):** a missing or invalid license key blocks the grid; a header click sorts on mouse up, only on the label or its sort indicator.
 - **v18.0 (June 2026):** TypeScript core and `handsontable/common` removed; HyperFormula unbundled; date/time and numeric formats use `Intl` options; DOMPurify dropped; new layout slots and wrapper DOM; wrapper border variables renamed or removed.
 - **v17.0:** `@handsontable/react` and `@handsontable/angular` removed; `handsontable.full.min.css` removed; PersistentState and the core `hot.undo()` / `hot.redo()` methods removed.
 
@@ -1146,6 +1147,10 @@ The `dataProvider` option is an object with five required keys: a row-id resolve
   }}
 />
 ```
+
+**v19.0+:** `updateSettings()` no longer empties or refetches a server-backed grid; reload with
+`hot.getPlugin('dataProvider').fetchData()`. The `DataProviderOptions` type of
+`handsontable/plugins/dataProvider` is now `DataProviderFetchOptions`.
 
 ### Loading and error UI
 
@@ -2469,8 +2474,7 @@ Docs: https://handsontable.com/docs/react-data-grid/modules/
 
 # Licensing and the License Key
 
-How Handsontable DataGrid is licensed, which keys block the grid, and how to pass a key in every
-environment.
+How Handsontable DataGrid is licensed, which keys block the grid, and where the key goes.
 
 ## License kinds and plans
 
@@ -2917,8 +2921,8 @@ Or locally: `node_modules/handsontable/*.d.ts` in any project with Handsontable 
 # Version History (v17.0 – v19.0)
 
 Breaking changes, behavior changes, and new features for each Handsontable DataGrid release, newest
-first. The latest version is 19.0.0 (November 2026). Each list is a selection: for anything not on it,
-read the migration guide linked under the version. Docs for one version live under
+first. The latest version is 19.0.0 (November 2026). The lists are a selection: for anything not on
+them, read the migration guide where one is linked. Docs for one version live under
 `/docs/<version>/react-data-grid/` (for example `/docs/17.0/react-data-grid/`).
 
 For code changes, also run the codemods described under Helper Scripts in `SKILL.md`:
@@ -2983,7 +2987,7 @@ behavior change that can block an unconfigured grid, and a large performance bat
   upgrading. See `references/licensing.md`.
 - **New `intl-datetime` cell type:** combined date-and-time values — ISO 8601 source data,
   `dateTimeFormat` (`Intl.DateTimeFormat` options object), native date-time picker, and sorting /
-  filtering / Excel-export support. See "Dates and times in detail" under v18.0 below.
+  filtering / Excel-export support. See "Dates, times and numbers in detail" under v18.0 below.
 - **New selection interactions:** the `selectionHandles` option shows draggable handles at each
   edge midpoint of a selected range for resizing the selection, and the `moveCells` option moves a
   cell selection to a new location by dragging its border. New hooks that ship with them:
@@ -3109,7 +3113,7 @@ applied inside the wrapper instead of around it.
 
 - **New plugins:** DataProvider (server-side row loading via `dataProvider` option), Notification (toast notifications).
 - **NestedHeaders rowspan:** column headers can now span multiple header rows.
-- **ExportFile:** XLSX export added; the `columnHeaders` option was renamed to `colHeaders` (see Common Pitfalls).
+- **ExportFile:** XLSX export added; the `columnHeaders` option was renamed to `colHeaders` (19.0 ignores `columnHeaders` with a console warning; see v19.0 above).
 - **Angular wrapper:** modernized for Angular 17–19; simpler setup, fewer deps.
 - **Touch:** long-press now opens the context menu on touch devices.
 - **TypeScript:** `dateFormat` option now accepts `Intl.DateTimeFormatOptions`.
