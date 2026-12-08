@@ -21,6 +21,8 @@ name: Evals
 # saying so.
 
 on:
+  # TEMPORARY: lets this PR run the workflow before it exists on main. Revert before merge.
+  pull_request:
   workflow_call:
     inputs:
       skill:
@@ -64,13 +66,13 @@ jobs:
       - name: Run evals
         env:
           LITELLM_API_KEY: ${{ secrets.LITELLM_API_KEY }}
-          SKILL: ${{ inputs.skill }}
+          SKILL: ${{ inputs.skill || 'handsontable' }}
         run: HT_EVAL_OUTPUT="evals/results/$SKILL.json" ./scripts/run-evals.sh "$SKILL"
 
       - name: Upload results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: evals-${{ inputs.skill }}
+          name: evals-${{ inputs.skill || 'handsontable' }}
           path: evals/results/
           if-no-files-found: ignore
