@@ -10,7 +10,8 @@
 #
 # Usage: scripts/run-evals.sh <skill> [extra `claude plugin eval` options]
 #   <skill>  handsontable | hyperformula: runs the cases tagged with it.
-#            No case with that tag: prints a note and exits 0.
+#            No case with that tag (as `claude plugin eval` reads the tags):
+#            prints a note and exits 0.
 #
 # Environment (all optional):
 #   LITELLM_API_KEY          Required. Every model call (the runs and the judge) goes
@@ -44,33 +45,6 @@ if [[ ! -f "skills/$SKILL/SKILL.md" ]]; then
     exit 1
 fi
 
-# A case carries its skill in the `tags` list of its prompt.md frontmatter,
-# inline (`tags: [handsontable]`) or as a block list (`- handsontable`).
-# (A function, not a heredoc inside $(...): macOS /bin/bash 3.2 misparses that.)
-count_cases() {
-    node - "$SKILL" <<'NODE'
-const fs = require('fs');
-const path = require('path');
-const skill = process.argv[2];
-let count = 0;
-for (const dir of fs.existsSync('evals') ? fs.readdirSync('evals') : []) {
-  const file = path.join('evals', dir, 'prompt.md');
-  if (!fs.existsSync(file)) continue;
-  const front = (fs.readFileSync(file, 'utf8').match(/^---\n([\s\S]*?)\n---/) || [])[1] || '';
-  const inline = front.match(/^tags:\s*\[([^\]]*)\]/m);
-  const block = front.match(/^tags:\s*\n((?:\s+-\s*.+\n?)+)/m);
-  const tags = inline ? inline[1].split(',') : block ? block[1].split('\n').map((l) => l.replace(/^\s*-\s*/, '')) : [];
-  if (tags.map((t) => t.trim().replace(/^['"]|['"]$/g, '')).includes(skill)) count++;
-}
-console.log(count);
-NODE
-}
-CASES="$(count_cases)"
-if [[ "$CASES" == "0" ]]; then
-    echo "No eval cases tagged '$SKILL' in evals/ — nothing to run."
-    exit 0
-fi
-
 if [[ -z "${LITELLM_API_KEY:-}" ]]; then
     echo "::error::LITELLM_API_KEY is not set. The evals reach Claude only through the LiteLLM proxy: export it locally, or add it as a repository Actions secret." >&2
     exit 1
@@ -97,8 +71,9 @@ CONCURRENCY="${HT_EVAL_CONCURRENCY:-4}"
 ABLATION="${HT_EVAL_ABLATION:-with-without}"
 OUTPUT="${HT_EVAL_OUTPUT:-evals/results/$SKILL-$(date -u +%Y%m%dT%H%M%SZ).json}"
 mkdir -p "$(dirname "$OUTPUT")"
+rm -f "$OUTPUT" # a stale result must not stand in for this run
 
-echo "Claude Code $("$CLAUDE_BIN" --version) · $CASES case(s) tagged '$SKILL' · model $MODEL · judge $JUDGE_MODEL · threshold $THRESHOLD"
+echo "Claude Code $("$CLAUDE_BIN" --version) · cases tagged '$SKILL' · model $MODEL · judge $JUDGE_MODEL · threshold $THRESHOLD"
 
 set +e
 "$CLAUDE_BIN" plugin eval . \
@@ -115,6 +90,17 @@ set +e
     "$@"
 STATUS=$?
 set -e
+
+# No case carries the tag: eval exits 1 with an empty result. Count the cases
+# from that result rather than parsing the frontmatter here, so the count
+# always agrees with what eval runs.
+if [[ -f "$OUTPUT" ]] && node -e '
+    const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    process.exit(!r.partial && r.aggregates?.casesTotal === 0 && r.cases?.length === 0 ? 0 : 1);
+' "$OUTPUT"; then
+    echo "::notice::No eval cases tagged '$SKILL' in evals/ — nothing to run."
+    exit 0
+fi
 
 if [[ -f "$OUTPUT" ]]; then
     # The table is a report only: a rendering error must not change the exit code.

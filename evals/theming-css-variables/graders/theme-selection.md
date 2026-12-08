@@ -1,7 +1,9 @@
 ---
-# The grid config selects the theme: `themeName` or `theme` set to an `ht-theme-*` name, or a
-# Theme API object passed as `theme`. Loading the stylesheet without a selection is the miss
-# bare models made before this suite existed.
+# The grid selects the theme: `themeName` or `theme` in the config (an `ht-theme-*` name, a
+# variable or expression, or a Theme API object), or an `ht-theme-*` class on the grid's
+# container or an element around it, which 19.0 also reads. Loading the stylesheet without a selection is the miss bare
+# models made before this suite existed.
 type: regex
-pattern: '\btheme(Name)?\s*[=:]\s*\{?\s*[''"`]ht-theme-[a-z-]+|\btheme\s*=\s*\{|\btheme\s*:\s*[A-Za-z_$]'
+flags: m
+pattern: '(?<!\b(?:const|let|var)\s+)\btheme(Name)?\s*=\s*(\{|[''"]ht-theme-)|\btheme(Name)?\s*:\s*([''"`]ht-theme-|[A-Za-z_$][\w$.]*\s*([(,}?;]|$))|\bclass(Name)?\s*=\s*\{?\s*[''"`][^''"`\n]*\bht-theme-'
 ---

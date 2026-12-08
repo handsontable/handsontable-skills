@@ -1,5 +1,5 @@
 ---
-description: Theming a React grid with brand colors through CSS variables. The answer must both load a theme stylesheet and select the theme in the grid config.
+description: Theming a React grid with brand colors through CSS variables. The answer must both load a theme and select it for the grid.
 tags: [handsontable]
 runs: 3
 max_turns: 15

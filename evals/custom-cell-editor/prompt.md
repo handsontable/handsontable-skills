@@ -1,5 +1,5 @@
 ---
-description: A custom React cell editor. The answer must use the React wrapper's editor API and close the editor after saving.
+description: A custom React cell editor. The answer must build it on the React wrapper's editor API or an editor class, and close the editor after saving.
 tags: [handsontable]
 runs: 3
 max_turns: 15

@@ -268,7 +268,10 @@ is 9 cases × 3 runs × 2 arms, about 54 agent runs. Results and an HTML report 
 
 Both release workflows call `evals.yml` before they publish, so a tag whose skill falls below the
 threshold on any case gets no GitHub Release (and, for hyperformula, no npm publish).
-`release-if-bumped.sh` does not dispatch such a tag again on later merges. To recover:
+`release-if-bumped.sh` does not dispatch such a tag again on later merges, nor a tag whose release run
+never started (`startup_failure`) or is still running. A release run that failed in a step after the
+gate passed is dispatched again on the next merge, and that run pays for the whole suite again. To
+recover from a gate failure:
 
 - **A flake** (the job summary and the report show a judge or grader misreading a correct answer):
   re-run the release workflow by hand on the tag. If the grader is at fault, fix the case on main too.
