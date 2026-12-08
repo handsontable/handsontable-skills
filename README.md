@@ -172,10 +172,13 @@ We ship the skills in several forms because different agents and surfaces accept
 │   ├── check-links.sh            ← verifies all skill URLs return 200
 │   ├── check-plugin.sh           ← installs the plugin with Claude Code, fails if it won't load
 │   ├── plugin-version.sh         ← bumps / checks the plugin version (used by CI)
-│   └── release-if-bumped.sh      ← tags + releases a skill whose version marker moved
+│   ├── release-if-bumped.sh      ← tags + releases a skill whose version marker moved
+│   └── run-evals.sh              ← runs a skill's eval cases with and without the plugin
 ├── tests/skill-scripts/          ← fixtures + run.sh for the handsontable helper scripts
+├── evals/                        ← eval cases for `claude plugin eval` (see "Evals")
 └── .github/workflows/
     ├── dist-sync.yml             ← PRs: rebuild dist/*-rag.md + bump the plugin version, commit to the PR branch
+    ├── evals.yml                 ← release tags, by hand: eval gate, with-skill vs no-skill scores
     ├── release-on-merge.yml      ← main: tag + release skills whose version marker moved
     ├── ht-skill-release.yml      ← handsontable: build zip on a tag, attach to Release
     ├── hf-skill-release.yml      ← hyperformula: build zip + publish to npm on a tag
@@ -235,6 +238,51 @@ After touching `.claude-plugin/` (or adding/removing a skill), confirm Claude Co
 ./scripts/check-plugin.sh
 ```
 
+## Evals
+
+`evals/` holds one case per common support question: React setup, the license key, the 17 → 18 and
+18.1 → 19.0 migrations, a custom cell editor, formulas, theming, Next.js, and the Filters API.
+`claude plugin eval` runs each case twice, once with this plugin loaded and once with no plugin at all,
+and reports both scores and the difference (Δ). Δ shows what the skill adds over the bare model; the
+with-skill score is the regression net when you trim or rewrite `SKILL.md`.
+
+Each case is `evals/<case>/prompt.md` (the question, its limits, `tags: [<skill>]`) plus
+`graders/*.md`. Graders are `regex` checks on the answer, one short `llm` rubric, and a
+`tool_used: Skill` check that only reports whether the skill fired (it is not scored). Keep them short,
+and check every literal a grader asserts against the product source or docs, as for skill content.
+
+Every model call goes through the Handsontable LiteLLM proxy (`https://litellm.handsontable.com`), never
+straight to Anthropic. Run them locally with your LiteLLM key in `LITELLM_API_KEY` (needs the `claude` CLI
+and Node.js; no claude.ai login needed):
+
+```bash
+./scripts/run-evals.sh handsontable                     # every case tagged handsontable
+./scripts/run-evals.sh handsontable --case react-setup  # one case
+HT_EVAL_ABLATION=none ./scripts/run-evals.sh handsontable  # with-skill arm only, half the cost
+```
+
+The script pins the model under test and the judge model, and fails when a case's with-skill score is
+below 0.8. `HT_EVAL_*` variables override the defaults (see the script header). A full handsontable run
+is 9 cases × 3 runs × 2 arms, about 54 agent runs. Results and an HTML report go to `evals/results/`
+(gitignored).
+
+Both release workflows call `evals.yml` before they publish, so a tag whose skill falls below the
+threshold on any case gets no GitHub Release (and, for hyperformula, no npm publish).
+`release-if-bumped.sh` does not dispatch such a tag again on later merges, nor a tag whose release run
+never started (`startup_failure`) or is still running. A release run that failed in a step after the
+gate passed is dispatched again on the next merge, and that run pays for the whole suite again. To
+recover from a gate failure:
+
+- **A flake** (the job summary and the report show a judge or grader misreading a correct answer):
+  re-run the release workflow by hand on the tag. If the grader is at fault, fix the case on main too.
+- **An infrastructure failure** (missing secret, API error, the cost ceiling): fix the cause, then re-run
+  the release workflow by hand on the tag.
+- **A real regression:** fix the skill on main, delete the tag (`git push origin --delete <skill>/v<version>`),
+  and run `release-on-merge.yml` by hand (or merge the next PR): it tags main again and releases the fix.
+
+The gate needs the `LITELLM_API_KEY` repository secret. You can also run `evals.yml` by hand on any
+branch to check a change before merging.
+
 ## How to publish a new version of the skills
 
 Each skill is versioned and released independently. The flow is the same for both skills; only `hyperformula` additionally publishes to npm.
@@ -285,12 +333,14 @@ hyperformula/v3.3.0+skill.1
 Each skill has its own workflow, so the two release fully independently — tagging one never touches the other. A workflow runs on a tag push, or when `release-on-merge.yml` dispatches it on a tag (a tag pushed with the workflow token does not trigger the push event); run by hand on anything but a `<name>/v*` tag, it refuses. A manual run on a tag only works for tags created after the dispatch trigger was added (October 2026), because a dispatch uses the workflow file as it is at the tag; re-push an older tag to re-release it.
 
 - **`handsontable/v*`** → [`.github/workflows/ht-skill-release.yml`](.github/workflows/ht-skill-release.yml):
-  1. Runs `./scripts/build.sh --skip-links` to build `dist/handsontable.zip` and `dist/handsontable-rag.md`.
-  2. Creates a GitHub Release named after the tag (with auto-generated notes) and attaches both files.
+  1. Runs the eval gate ([Evals](#evals)); a case below the threshold stops the release here.
+  2. Runs `./scripts/build.sh --skip-links` to build `dist/handsontable.zip` and `dist/handsontable-rag.md`.
+  3. Creates a GitHub Release named after the tag (with auto-generated notes) and attaches both files.
 
 - **`hyperformula/v*`** → [`.github/workflows/hf-skill-release.yml`](.github/workflows/hf-skill-release.yml):
-  1. Builds `dist/hyperformula.zip` and `dist/hyperformula-rag.md` and attaches them to a GitHub Release, same as above.
-  2. **Additionally publishes [`@handsontable/hyperformula-skill`](https://www.npmjs.com/package/@handsontable/hyperformula-skill) to npm** with provenance, authenticated via trusted publishing (OIDC — no stored token). The npm version is derived from the tag (`hyperformula/v3.3.0` → `3.3.0`). A skill-only re-tag (`hyperformula/v3.3.0+skill.1`) publishes a prerelease (`3.3.0-skill.1`) under the `skill-fix` dist-tag instead, because npm strips semver build metadata and would otherwise collide with the already-published `3.3.0`; these never overwrite `latest`. Install them explicitly with `npm install @handsontable/hyperformula-skill@skill-fix`.
+  1. Runs the eval gate, same as above (no hyperformula cases yet, so it passes with a note).
+  2. Builds `dist/hyperformula.zip` and `dist/hyperformula-rag.md` and attaches them to a GitHub Release, same as above.
+  3. **Additionally publishes [`@handsontable/hyperformula-skill`](https://www.npmjs.com/package/@handsontable/hyperformula-skill) to npm** with provenance, authenticated via trusted publishing (OIDC — no stored token). The npm version is derived from the tag (`hyperformula/v3.3.0` → `3.3.0`). A skill-only re-tag (`hyperformula/v3.3.0+skill.1`) publishes a prerelease (`3.3.0-skill.1`) under the `skill-fix` dist-tag instead, because npm strips semver build metadata and would otherwise collide with the already-published `3.3.0`; these never overwrite `latest`. Install them explicitly with `npm install @handsontable/hyperformula-skill@skill-fix`.
 
 `handsontable` is not published to npm — only the `hyperformula` folder carries a `package.json`.
 
