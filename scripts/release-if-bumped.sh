@@ -21,8 +21,9 @@
 #
 # Idempotent: a tag that already has a GitHub Release is left alone; a tag
 # without one (an earlier run pushed it, then the dispatch or the release
-# failed) is dispatched again. Both skills are always attempted; the exit
-# status is non-zero if either failed.
+# failed) is dispatched again, unless that release run failed in its eval
+# gate (then it warns and leaves the tag to a person; README, "Evals"). Both
+# skills are always attempted; the exit status is non-zero if either failed.
 #
 # Run by .github/workflows/release-on-merge.yml after every merge to main.
 # Needs: tags fetched (fetch-depth: 0), GH_TOKEN with actions:write.
@@ -89,6 +90,17 @@ dispatch() { # <skill> <tag>
     return 1
 }
 
+# true when the newest run of the skill's release workflow on the tag failed
+# in its eval gate (the `evals` job of evals.yml). Re-dispatching would run the
+# paid suite again on the same commit and could publish it on a lucky re-run.
+eval_gate_failed() { # <skill> <tag>
+    local run
+    run="$(gh run list --workflow "$(workflow "$1")" --branch "$2" --limit 1 \
+        --json databaseId,conclusion --jq '.[] | select(.conclusion == "failure") | .databaseId' 2>/dev/null || true)"
+    [ -n "$run" ] && gh run view "$run" --json jobs \
+        --jq '.jobs[] | select(.name | startswith("evals")) | .conclusion' 2>/dev/null | grep -qx failure
+}
+
 failed=0
 for skill in handsontable hyperformula; do
     have="$(marker "$skill")"
@@ -105,8 +117,11 @@ for skill in handsontable hyperformula; do
         # the dispatch (or the release run) failed, there is no GitHub Release
         # yet: dispatch again. The release workflows are idempotent (they
         # update an existing release; npm skips a version already published).
+        # A tag whose eval gate failed is not retried: a person decides (README, "Evals").
         if gh release view "$tag" >/dev/null 2>&1; then
             echo "$skill: $tag is tagged and released — nothing to do"
+        elif eval_gate_failed "$skill" "$tag"; then
+            echo "::warning::$skill: $tag failed its eval gate and has no GitHub Release — not dispatching again. Re-run $(workflow "$skill") on the tag by hand if the failure was a flake, or fix the skill on main and delete the tag so the next merge tags the fix (README, \"Evals\")."
         elif [ "$DRY_RUN" = true ]; then
             echo "$skill: $tag is tagged but has no GitHub Release — would dispatch $(workflow "$skill") again"
         else

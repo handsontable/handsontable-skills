@@ -1,5 +1,6 @@
 ---
-# The React wrapper's editor API: the useHotEditor hook or the EditorComponent render prop.
+# The React wrapper's editor API, imported from the wrapper: the useHotEditor hook or the
+# EditorComponent render prop.
 type: regex
-pattern: 'useHotEditor|EditorComponent'
+pattern: 'import\s*\{[^}]*\b(useHotEditor|EditorComponent)\b[^}]*\}\s*from\s*[''"]@handsontable/react-wrapper[''"]'
 ---

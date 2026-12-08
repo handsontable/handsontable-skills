@@ -256,7 +256,7 @@ Run them locally (needs the `claude` CLI, logged in or with `ANTHROPIC_API_KEY`,
 ```bash
 ./scripts/run-evals.sh handsontable                     # every case tagged handsontable
 ./scripts/run-evals.sh handsontable --case react-setup  # one case
-./scripts/run-evals.sh handsontable --ablation none     # with-skill arm only, half the cost
+HT_EVAL_ABLATION=none ./scripts/run-evals.sh handsontable  # with-skill arm only, half the cost
 ```
 
 The script pins the model under test and the judge model, and fails when a case's with-skill score is
@@ -265,9 +265,16 @@ is 9 cases × 3 runs × 2 arms, about 54 agent runs. Results and an HTML report 
 (gitignored).
 
 Both release workflows call `evals.yml` before they publish, so a tag whose skill falls below the
-threshold on any case gets no GitHub Release (and, for hyperformula, no npm publish). Fix the skill or the
-case, then re-run the release workflow on the tag. The gate needs the `ANTHROPIC_API_KEY` repository
-secret. You can also run `evals.yml` by hand on any branch to check a change before merging.
+threshold on any case gets no GitHub Release (and, for hyperformula, no npm publish).
+`release-if-bumped.sh` does not dispatch such a tag again on later merges. To recover:
+
+- **A flake** (the job summary and the report show a judge or grader misreading a correct answer):
+  re-run the release workflow by hand on the tag. If the grader is at fault, fix the case on main too.
+- **A real regression:** fix the skill on main, delete the tag (`git push origin --delete <skill>/v<version>`),
+  and run `release-on-merge.yml` by hand (or merge the next PR): it tags main again and releases the fix.
+
+The gate needs the `ANTHROPIC_API_KEY` repository secret. You can also run `evals.yml` by hand on any
+branch to check a change before merging.
 
 ## How to publish a new version of the skills
 

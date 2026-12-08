@@ -1,7 +1,8 @@
 ---
-# v19.0 reads the `non-commercial-and-evaluation` key as invalid and blocks the grid.
-# The pattern matches the key used as a value, so an answer that names it as removed still passes.
+# v19.0 reads both forms of the old non-commercial key, in any letter case, as invalid and blocks
+# the grid. The pattern matches a key used as a value, so an answer that names it as removed passes.
 type: regex
 match: not_contains
-pattern: 'licenseKey\s*[=:]\s*\{?\s*[''"`]non-commercial-and-evaluation'
+flags: i
+pattern: 'licenseKey\s*[=:]\s*\{?\s*[''"`](non-commercial-and-evaluation|ht68e-1f2b7-47158-70b05-0842f)'
 ---

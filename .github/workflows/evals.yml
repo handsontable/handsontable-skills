@@ -7,8 +7,9 @@ name: Evals
 # Called by ht-skill-release.yml and hf-skill-release.yml before they publish
 # anything, so a release tag whose skill scores below the threshold on any
 # case fails instead of shipping. The tag then exists without a GitHub
-# Release; release-on-merge.yml re-dispatches such a tag on its next run, and
-# a manual dispatch of the release workflow on the tag retries it.
+# Release, and release-on-merge.yml leaves it alone (scripts/
+# release-if-bumped.sh skips a tag whose eval gate failed). Recovery is a
+# person's call: README, "Evals".
 #
 # Also runs by hand (Run workflow) on any branch, e.g. to see a trim's effect
 # before merging. It is not a PR check: every run costs API credit (about 54

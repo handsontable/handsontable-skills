@@ -19,6 +19,8 @@
 #   HT_EVAL_THRESHOLD        Minimum with-arm score per case, 0..1 (default: 0.8)
 #   HT_EVAL_MAX_COST_USD     Cost ceiling for the whole run (default: 20)
 #   HT_EVAL_CONCURRENCY      Agent runs at once, 1-8 (default: 4)
+#   HT_EVAL_ABLATION         with-without, or none for the with-skill arm only
+#                            (half the cost, no delta; default: with-without)
 #   HT_EVAL_OUTPUT           Where to write the JSON result
 #                            (default: evals/results/<skill>-<timestamp>.json)
 #
@@ -40,8 +42,28 @@ if [[ ! -f "skills/$SKILL/SKILL.md" ]]; then
     exit 1
 fi
 
-# A case carries its skill in the `tags:` list of its prompt.md frontmatter.
-CASES="$({ grep -lE "^tags:.*[[ ,]${SKILL}[],]" evals/*/prompt.md 2>/dev/null || true; } | wc -l | tr -d ' ')"
+# A case carries its skill in the `tags` list of its prompt.md frontmatter,
+# inline (`tags: [handsontable]`) or as a block list (`- handsontable`).
+# (A function, not a heredoc inside $(...): macOS /bin/bash 3.2 misparses that.)
+count_cases() {
+    node - "$SKILL" <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const skill = process.argv[2];
+let count = 0;
+for (const dir of fs.existsSync('evals') ? fs.readdirSync('evals') : []) {
+  const file = path.join('evals', dir, 'prompt.md');
+  if (!fs.existsSync(file)) continue;
+  const front = (fs.readFileSync(file, 'utf8').match(/^---\n([\s\S]*?)\n---/) || [])[1] || '';
+  const inline = front.match(/^tags:\s*\[([^\]]*)\]/m);
+  const block = front.match(/^tags:\s*\n((?:\s+-\s*.+\n?)+)/m);
+  const tags = inline ? inline[1].split(',') : block ? block[1].split('\n').map((l) => l.replace(/^\s*-\s*/, '')) : [];
+  if (tags.map((t) => t.trim().replace(/^['"]|['"]$/g, '')).includes(skill)) count++;
+}
+console.log(count);
+NODE
+}
+CASES="$(count_cases)"
 if [[ "$CASES" == "0" ]]; then
     echo "No eval cases tagged '$SKILL' in evals/ — nothing to run."
     exit 0
@@ -63,6 +85,7 @@ JUDGE_MODEL="${HT_EVAL_JUDGE_MODEL:-claude-haiku-5-5}"
 THRESHOLD="${HT_EVAL_THRESHOLD:-0.8}"
 MAX_COST="${HT_EVAL_MAX_COST_USD:-20}"
 CONCURRENCY="${HT_EVAL_CONCURRENCY:-4}"
+ABLATION="${HT_EVAL_ABLATION:-with-without}"
 OUTPUT="${HT_EVAL_OUTPUT:-evals/results/$SKILL-$(date -u +%Y%m%dT%H%M%SZ).json}"
 mkdir -p "$(dirname "$OUTPUT")"
 
@@ -71,7 +94,7 @@ echo "Claude Code $("$CLAUDE_BIN" --version) · $CASES case(s) tagged '$SKILL' �
 set +e
 "$CLAUDE_BIN" plugin eval . \
     --tag "$SKILL" \
-    --ablation with-without \
+    --ablation "$ABLATION" \
     --trust-plugin \
     --no-publish \
     --model "$MODEL" \
@@ -85,7 +108,8 @@ STATUS=$?
 set -e
 
 if [[ -f "$OUTPUT" ]]; then
-    node - "$OUTPUT" "$SKILL" "$THRESHOLD" <<'NODE'
+    # The table is a report only: a rendering error must not change the exit code.
+    node - "$OUTPUT" "$SKILL" "$THRESHOLD" <<'NODE' || echo "::warning::could not render the eval summary from $OUTPUT"
 const fs = require('fs');
 const [file, skill, threshold] = process.argv.slice(2);
 const r = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -106,6 +130,23 @@ const out = lines.join('\n') + '\n';
 process.stdout.write('\n' + out);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, out);
 NODE
+fi
+
+# Don't take a zero exit on trust: the gate passes only on a complete result
+# in which every case reached the threshold.
+if [[ "$STATUS" == "0" ]]; then
+    if [[ ! -f "$OUTPUT" ]]; then
+        echo "::error::claude plugin eval exited 0 but wrote no result to $OUTPUT" >&2
+        exit 1
+    fi
+    if ! node -e '
+        const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+        const a = r.aggregates || {};
+        process.exit(!r.partial && a.casesTotal > 0 && a.casesPassed === a.casesTotal ? 0 : 1);
+    ' "$OUTPUT"; then
+        echo "::error::the eval result in $OUTPUT is partial or has cases below the threshold" >&2
+        exit 1
+    fi
 fi
 
 exit "$STATUS"
