@@ -371,6 +371,35 @@ dialogPlugin.showConfirm(
 
 Docs: https://handsontable.com/docs/react-data-grid/dialog/
 
+## Layout & UI slots (v18+)
+
+v18 introduced a new layout system that renders plugin UI elements into orderable wrapper slots around the grid. The `layout` option lets you control the order of elements in the `top` and `bottom` slots — for example, deciding whether the pagination bar shows above or below the column summary.
+
+```jsx
+<HotTable
+  pagination={{ pageSize: 25 }}
+  columnSummary={/* ... */}
+  layout={{
+    // Elements you list are placed first in that order; anything else
+    // renders after them in the default weight order.
+    bottom: ['pagination', 'summary'],
+  }}
+  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
+/>
+```
+
+Notes (from the v18 docs):
+
+- `layout` accepts an object with optional `top` and `bottom` arrays of element key strings.
+- The grid itself and the overlays layer (modal/dialog surfaces) are **not** orderable through this option.
+- The license notification always renders last in the `bottom` slot regardless of your ordering.
+
+Full options reference: https://handsontable.com/docs/react-data-grid/api/options/#layout
+
+## Notifications (v17.1+, unchanged in v18)
+
+The **Notification plugin** (new in v17.1) shows non-blocking toast notifications anchored to the grid — useful for confirming saves, surfacing validation errors, or signaling background sync state. Enable with `notification: true` (singular) and trigger via `hot.getPlugin('notification').showMessage(...)`. See the plugin guide for placement, severity levels, and auto-dismiss timing: https://handsontable.com/docs/react-data-grid/notification/
+
 ## Module registration (tree-shaking)
 
 Import the base module from `handsontable/base` (not `handsontable`, which is the full distribution), then register only what you use:
