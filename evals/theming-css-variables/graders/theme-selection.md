@@ -6,5 +6,5 @@
 # existed.
 type: regex
 flags: m
-pattern: '(?<!\b(?:const|let|var)\s+)\btheme(Name)?\s*=\s*(\{\s*(?![''"`])|\{?\s*[''"`]ht-theme-)|(?:^[ \t]*|[{,][ \t]*)[''"]?theme(Name)?[''"]?\s*:\s*([''"`]ht-theme-|[A-Za-z_$][\w$.]*\s*([(,}?;]|$))|\bclass(Name)?\s*=\s*\{?\s*[''"`][^''"`\n]*\bht-theme-'
+pattern: '(?<!\b(?:const|let|var)\s+)\btheme(Name)?\s*=\s*(\{(?!\s*[''"`])|\{?\s*[''"`]ht-theme-)|(?:^[ \t]*|[{,][ \t]*)[''"]?theme(Name)?[''"]?\s*:\s*([''"`]ht-theme-|[A-Za-z_$][\w$.]*\s*([(,}?;]|$))|\bclass(Name)?\s*=\s*\{?\s*[''"`][^''"`\n]*\bht-theme-'
 ---
