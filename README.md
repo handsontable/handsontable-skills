@@ -27,15 +27,26 @@ Agent skills for [Handsontable DataGrid](https://handsontable.com) (data grid co
 ## Installation
 
 ### Claude Code — plugin marketplace (recommended)
-Run these as prompts in Claude Code, not as terminal commands. 
+
+The plugin installs both skills together. Claude Code loads `handsontable` and `hyperformula` automatically based on what you ask.
+
+**Project scope (recommended for teams).** From your project's root, run these in a terminal:
+
+```bash
+claude plugin marketplace add handsontable/handsontable-skills --scope project
+claude plugin install handsontable-skills@handsontable-skills --scope project
+```
+
+Both commands write to `.claude/settings.json`. Commit that file, so the plugin is declared in your repository, next to your code, for everyone who works on the project.
+
+**User scope.** To make the skills available in every project on your machine, run these as prompts in Claude Code, not as terminal commands:
 
 ```
 /plugin marketplace add handsontable/handsontable-skills
 /plugin install handsontable-skills@handsontable-skills
 ```
-Then restart Claude Code or prompt with `/reload-plugins` slash command. 
 
-This installs both skills together. Claude Code will load `handsontable` and `hyperformula` automatically based on what you ask.
+Then restart Claude Code or prompt with `/reload-plugins` slash command.
 
 ### Cowork / Claude.ai web — zip upload
 
@@ -51,14 +62,14 @@ git clone https://github.com/handsontable/handsontable-skills.git
 
 Then copy the two skill folders into your Claude Code skills directory. Pick the scope that fits — both assume Claude Code is already set up so `.claude/skills/` exists.
 
-**User-scope** — skills available in every project (recommended for product-knowledge skills like these):
+**User-scope** — skills available in every project:
 
 ```bash
 cp -r handsontable-skills/skills/handsontable ~/.claude/skills/
 cp -r handsontable-skills/skills/hyperformula ~/.claude/skills/
 ```
 
-**Project-scope** — skills available only in one project. From inside that project's root:
+**Project-scope** — skills available only in one project, and committed with it. From inside that project's root:
 
 ```bash
 cp -r /path/to/handsontable-skills/skills/handsontable .claude/skills/
@@ -82,29 +93,31 @@ See the [package README](skills/hyperformula/README.md) for how to wire it into 
 
 ### Other coding agents — npx skills installer
 
-The community `skills` CLI can install this repo into agents that support Agent Skills, including Codex.
+The community `skills` CLI can install this repo into agents that support Agent Skills, including Codex. By default it installs into the current project, so you can commit the skills with your code.
 
-Install both skills for Codex:
+Install both skills for Codex and Claude Code, from your project's root:
 
 ```bash
 npx skills add handsontable/handsontable-skills \
-  --agent codex \
-  --global \
+  --agent codex claude-code \
   --skill '*' \
   --copy \
   --yes
 ```
 
-Install only HyperFormula Skill:
+This writes the skills to `.agents/skills/` (Codex) and `.claude/skills/` (Claude Code), and records the installed commit in `skills-lock.json`. Commit the skill folders and `skills-lock.json`. To find out whether a newer release is out, run `npx skills check`. To install it, run `npx skills update -p`.
+
+Install only the HyperFormula skill:
+
 ```bash
 npx skills add handsontable/handsontable-skills \
   --agent codex \
-  --global \
   --skill hyperformula \
   --copy \
   --yes
-  ```
-Replace codex with another supported agent id from the skills CLI [agent list](https://github.com/vercel-labs/skills#supported-agents). Omit --global for project-scoped installation.
+```
+
+Replace `codex` and `claude-code` with other supported agent ids from the skills CLI [agent list](https://github.com/vercel-labs/skills#supported-agents). Add `--global` to install the skills for your user instead of one project.
 
 ## Troubleshooting and support
 
@@ -116,7 +129,7 @@ Replace codex with another supported agent id from the skills CLI [agent list](h
 
 ### Answers look outdated
 
-Each skill is a snapshot of one product release. The version it targets is the `Latest version` line near the top of `skills/handsontable/SKILL.md`, and the `Aligned with HyperFormula` line at the end of `skills/hyperformula/SKILL.md`. If that version is older than the one you use, update the plugin, or `git pull` and copy the skill folders again for a manual install.
+Each skill is a snapshot of one product release. The version it targets is the `Latest version` line near the top of `skills/handsontable/SKILL.md`, and the `Aligned with HyperFormula` line at the end of `skills/hyperformula/SKILL.md`. If that version is older than the one you use, update the plugin, run `npx skills update -p` for a project install with the `skills` CLI, or `git pull` and copy the skill folders again for a manual install.
 
 For releases newer than the skill, you can add the optional Docs MCP server yourself. See the [Docs MCP server guide](https://handsontable.com/docs/javascript-data-grid/docs-mcp-server/).
 
