@@ -13,7 +13,9 @@
 #            No case with that tag: prints a note and exits 0.
 #
 # Environment (all optional):
-#   ANTHROPIC_API_KEY        Required in CI. Locally a logged-in `claude` works too.
+#   LITELLM_API_KEY          Required. Every model call (the runs and the judge) goes
+#                            through the Handsontable LiteLLM proxy with this key.
+#   LITELLM_BASE_URL         The proxy (default: https://litellm.handsontable.com)
 #   HT_EVAL_MODEL            Model under test   (default: claude-sonnet-5-5)
 #   HT_EVAL_JUDGE_MODEL      Model for llm graders (default: claude-haiku-5-5)
 #   HT_EVAL_THRESHOLD        Minimum with-arm score per case, 0..1 (default: 0.8)
@@ -69,10 +71,17 @@ if [[ "$CASES" == "0" ]]; then
     exit 0
 fi
 
-if [[ -n "${CI:-}" && -z "${ANTHROPIC_API_KEY:-}" ]]; then
-    echo "::error::ANTHROPIC_API_KEY is not set. The eval gate needs it: add it as a repository Actions secret." >&2
+if [[ -z "${LITELLM_API_KEY:-}" ]]; then
+    echo "::error::LITELLM_API_KEY is not set. The evals reach Claude only through the LiteLLM proxy: export it locally, or add it as a repository Actions secret." >&2
     exit 1
 fi
+
+# Point Claude Code at the proxy. The token takes precedence over a local
+# claude.ai login, and no direct Anthropic key is passed on.
+BASE_URL="${LITELLM_BASE_URL:-https://litellm.handsontable.com}"
+export ANTHROPIC_BASE_URL="${BASE_URL%/}"
+export ANTHROPIC_AUTH_TOKEN="$LITELLM_API_KEY"
+unset ANTHROPIC_API_KEY
 
 CLAUDE_BIN="$(command -v claude || true)"
 if [[ -z "$CLAUDE_BIN" ]]; then

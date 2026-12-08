@@ -251,7 +251,9 @@ Each case is `evals/<case>/prompt.md` (the question, its limits, `tags: [<skill>
 `tool_used: Skill` check that only reports whether the skill fired (it is not scored). Keep them short,
 and check every literal a grader asserts against the product source or docs, as for skill content.
 
-Run them locally (needs the `claude` CLI, logged in or with `ANTHROPIC_API_KEY`, and Node.js):
+Every model call goes through the Handsontable LiteLLM proxy (`https://litellm.handsontable.com`), never
+straight to Anthropic. Run them locally with your LiteLLM key in `LITELLM_API_KEY` (needs the `claude` CLI
+and Node.js; no claude.ai login needed):
 
 ```bash
 ./scripts/run-evals.sh handsontable                     # every case tagged handsontable
@@ -275,7 +277,7 @@ threshold on any case gets no GitHub Release (and, for hyperformula, no npm publ
 - **A real regression:** fix the skill on main, delete the tag (`git push origin --delete <skill>/v<version>`),
   and run `release-on-merge.yml` by hand (or merge the next PR): it tags main again and releases the fix.
 
-The gate needs the `ANTHROPIC_API_KEY` repository secret. You can also run `evals.yml` by hand on any
+The gate needs the `LITELLM_API_KEY` repository secret. You can also run `evals.yml` by hand on any
 branch to check a change before merging.
 
 ## How to publish a new version of the skills

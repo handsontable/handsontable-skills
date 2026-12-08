@@ -16,8 +16,9 @@ name: Evals
 # agent runs for the handsontable skill), and a required check would stall
 # dist-sync.yml's bot commits (see that file).
 #
-# Needs the ANTHROPIC_API_KEY repository secret. Without it the job fails
-# with a message saying so.
+# Every model call goes through the Handsontable LiteLLM proxy. Needs the
+# LITELLM_API_KEY repository secret; without it the job fails with a message
+# saying so.
 
 on:
   workflow_call:
@@ -27,7 +28,7 @@ on:
         required: true
         type: string
     secrets:
-      ANTHROPIC_API_KEY:
+      LITELLM_API_KEY:
         required: false
   workflow_dispatch:
     inputs:
@@ -62,7 +63,7 @@ jobs:
 
       - name: Run evals
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LITELLM_API_KEY: ${{ secrets.LITELLM_API_KEY }}
           SKILL: ${{ inputs.skill }}
         run: HT_EVAL_OUTPUT="evals/results/$SKILL.json" ./scripts/run-evals.sh "$SKILL"
 
