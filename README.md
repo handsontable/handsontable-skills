@@ -258,10 +258,10 @@ After touching `.claude-plugin/` (or adding/removing a skill), confirm Claude Co
 Angular license setup, the 19.0 "Powered by" bar, Next.js, and the Filters API.
 `claude plugin eval` runs each case twice, once with this plugin loaded and once with no plugin at all,
 and reports both scores and the difference (Δ). Δ shows what the skill adds over the bare model; the
-with-skill score is the regression net when you trim or rewrite `SKILL.md`. Some cases pass only with a
-fact that sits in a single file of `references/` (the formula bar, server-side data, the "Powered by"
-bar, and the hook set to `null` in the 19.0 migration), so a broken or unread reference file fails the
-gate too.
+with-skill score is the regression net when you trim or rewrite `SKILL.md`. Some cases pass only with
+details that `SKILL.md` leaves to `references/`: the formula bar keys, the DataProvider key names and
+`fetchRows` result, why the "Powered by" bar shows, and that 19.0 removes a hook set to `null`. A
+broken or unread reference file then fails the gate too.
 
 Each case is `evals/<case>/prompt.md` (the question, its limits, `tags: [<skill>]`) plus
 `graders/*.md`. Graders are `regex` checks on the answer, one short `llm` rubric, and a
