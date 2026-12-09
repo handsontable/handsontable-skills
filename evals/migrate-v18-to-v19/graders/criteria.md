@@ -2,5 +2,5 @@
 type: llm
 ---
 
-PASS if the answer covers all of these: the `non-commercial-and-evaluation` key is invalid in 19.0 and blocks the grid, so a real key is needed; `registerPlugin(Dialog)` must be added next to `Loading`; `rowHeights` now sets an exact height, so growing rows need `minRowHeights` or `autoRowSize`; `saveManualColumnWidths()` was removed and now throws a `TypeError`, so the call must go (persisting widths becomes the app's own code).
-FAIL if any of these is missing or wrong.
+PASS if the answer says the `non-commercial-and-evaluation` key no longer works in 19.0, so a real key is needed; that `saveManualColumnWidths()` now throws, so the call must go; and that setting `afterSelection` to `null` through `updateSettings()` now removes the `showDetails` callback (in 18.1 it kept running). Other advice, including the app's own code to persist widths, is not graded.
+FAIL otherwise.
