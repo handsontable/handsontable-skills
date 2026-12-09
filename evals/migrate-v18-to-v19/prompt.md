@@ -1,5 +1,5 @@
 ---
-description: Upgrading an 18.1 setup to 19.0. The answer must catch the removed license key, the Loading/Dialog registration, the rowHeights change and the removed save method.
+description: Upgrading an 18.1 setup to 19.0. The answer must catch the removed license key, the Loading/Dialog registration, the rowHeights change, the removed save method and the hook set to null.
 tags: [handsontable]
 runs: 3
 max_turns: 15
@@ -28,6 +28,12 @@ const hot = new Handsontable(container, {
   loading: true,
   height: 500,
   licenseKey: 'non-commercial-and-evaluation',
+});
+
+// The side panel shows the selected note while it is open.
+document.querySelector('#toggle-details').addEventListener('click', () => {
+  const open = document.querySelector('#details').toggleAttribute('open');
+  hot.updateSettings({ afterSelection: open ? showDetails : null });
 });
 
 window.addEventListener('beforeunload', () => {

@@ -12,7 +12,7 @@ name: Evals
 # person's call: README, "Evals".
 #
 # Also runs by hand (Run workflow) on any branch, e.g. to see a trim's effect
-# before merging. It is not a PR check: every run costs API credit (about 54
+# before merging. It is not a PR check: every run costs API credit (about 78
 # agent runs for the handsontable skill), and a required check would stall
 # dist-sync.yml's bot commits (see that file).
 #

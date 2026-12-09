@@ -254,15 +254,22 @@ After touching `.claude-plugin/` (or adding/removing a skill), confirm Claude Co
 ## Evals
 
 `evals/` holds one case per common support question: React setup, the license key, the 17 → 18 and
-18.1 → 19.0 migrations, a custom cell editor, formulas, theming, Next.js, and the Filters API.
+18.1 → 19.0 migrations, a custom cell editor, formulas, the formula bar, server-side data, theming, the
+Angular license setup, the 19.0 "Powered by" bar, Next.js, and the Filters API.
 `claude plugin eval` runs each case twice, once with this plugin loaded and once with no plugin at all,
 and reports both scores and the difference (Δ). Δ shows what the skill adds over the bare model; the
-with-skill score is the regression net when you trim or rewrite `SKILL.md`.
+with-skill score is the regression net when you trim or rewrite `SKILL.md`. Some cases pass only with
+details that `SKILL.md` leaves to `references/`: the formula bar keys, the DataProvider key names and
+`fetchRows` result, why the "Powered by" bar shows, and that 19.0 removes a hook set to `null`. A
+broken or unread reference file then fails the gate too.
 
 Each case is `evals/<case>/prompt.md` (the question, its limits, `tags: [<skill>]`) plus
 `graders/*.md`. Graders are `regex` checks on the answer, one short `llm` rubric, and a
-`tool_used: Skill` check that only reports whether the skill fired (it is not scored). Keep them short,
-and check every literal a grader asserts against the product source or docs, as for skill content.
+`tool_used: Skill` check that only reports whether the skill fired (it is not scored). Check every
+literal a grader asserts against the product source or docs, as for skill content. The judge answers
+PASS or FAIL in one word, with no reasoning, so it misreads long rubrics: put each item a regex can
+check into a regex grader (anchored to code, so prose does not match it), keep the rubric to two or
+three items, and say that extra advice is not graded.
 
 Every model call goes through the Handsontable LiteLLM proxy (`https://litellm.handsontable.com`), never
 straight to Anthropic. Run them locally with your LiteLLM key in `LITELLM_API_KEY` (needs the `claude` CLI
@@ -276,7 +283,7 @@ HT_EVAL_ABLATION=none ./scripts/run-evals.sh handsontable  # with-skill arm only
 
 The script pins the model under test and the judge model, and fails when a case's with-skill score is
 below 0.8. `HT_EVAL_*` variables override the defaults (see the script header). A full handsontable run
-is 9 cases × 3 runs × 2 arms, about 54 agent runs. Results and an HTML report go to `evals/results/`
+is 13 cases × 3 runs × 2 arms, about 78 agent runs. Results and an HTML report go to `evals/results/`
 (gitignored).
 
 Both release workflows call `evals.yml` before they publish, so a tag whose skill falls below the
