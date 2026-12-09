@@ -6,12 +6,12 @@ description: >
   "@handsontable/react-wrapper", spreadsheet component in React/Angular/Vue, HyperFormula formulas
   inside a grid, cell types (dropdown, checkbox, date, numeric) in a grid context, or questions
   about Handsontable theming, plugins, hooks, configuration options, or column/row features. Also
-  trigger when the user wants to add an editable spreadsheet-like table to a web app, or asks about
-  copy/paste, sorting, filtering, frozen rows/columns, merged cells, or context menus in a grid.
-  This skill covers Handsontable DataGrid used with any framework (React, Angular, Vue 3, vanilla JS) and
-  HyperFormula as the Formulas plugin engine inside Handsontable DataGrid. Do NOT use this skill for
-  headless/standalone HyperFormula usage without Handsontable DataGrid — that is covered by the separate
-  "hyperformula" skill.
+  trigger when the user wants to add an editable spreadsheet-like table to a web app, asks about copy/paste, sorting,
+  filtering, frozen rows/columns, merged cells, or context menus in a grid, or upgrades between Handsontable versions
+  (a migration, breaking changes, a `@handsontable/codemod` report to finish). This skill covers Handsontable
+  DataGrid used with any framework (React, Angular, Vue 3, vanilla JS) and HyperFormula as the Formulas plugin
+  engine inside Handsontable DataGrid. Do NOT use this skill for headless/standalone HyperFormula usage without
+  Handsontable DataGrid — that is covered by the separate "hyperformula" skill.
 ---
 
 # Handsontable DataGrid
@@ -45,7 +45,7 @@ relevant one before writing code in its area:
 - `references/version-history.md` — breaking changes and new features of v17.0, v17.1, v18.0,
   v18.1.x and v19.0. **Read it before any upgrade, migration, or "what changed" answer**, when
   the user is on a version older than 19.0, and for the wrapper border or date, time and number
-  format details.
+  format details. To upgrade a project's code, read `references/upgrade-workflow.md` (the codemod) too.
 - `references/licensing.md` — license kinds, plans, which keys block the grid, expiry, tiers, and the
   Angular `NON_COMMERCIAL_LICENSE` constant. Read it for any license key or lock-screen question.
 - `references/installation.md` — vanilla JS (npm and CDN), Angular, and Vue 3 setup.
@@ -487,9 +487,18 @@ something from scratch: https://handsontable.com/docs/react-data-grid/recipes/
 
 ---
 
+## Upgrading a Project Between Versions
+
+Do not start by editing code by hand. Run `@handsontable/codemod`, the migration CLI from the Handsontable
+repository (projects on 16.1 or later): it rewrites what is certain and reports the rest. Then judge its report
+against the whole project: audit the rewrites and replace one the project proves wrong, finish the manual steps,
+decide the spots to review, and check the changes no rule covers. **Read `references/upgrade-workflow.md` before
+you run it or act on a report**: the command, what to tell the user about the code it downloads, how to treat
+each kind of entry, and what to do when the tool cannot run.
+
 ## Helper Scripts (run these instead of reasoning)
 
-Four zero-dependency Node.js scripts ship in this skill's folder, under `scripts/`. Call them by their
+Two zero-dependency Node.js scripts ship in this skill's folder, under `scripts/`. Call them by their
 full path (`node <this skill's folder>/scripts/<name>.mjs`) with the user's project root as the working
 directory, or pass `--project <dir>`. They read option names, hook names, cell types and license states
 from the **installed** `handsontable` package, so their answers match the user's exact version. Prefer
@@ -499,20 +508,12 @@ them over judging from memory, and quote their output.
 | --- | --- | --- |
 | `validate-settings.mjs <settings file>` (`.json`, or an `.mjs` that exports the object) | Checking a settings object: typos with did-you-mean (`notifications` → `notification`), removed options and hooks, hooks set per column, unknown cell types, Numbro `numericFormat`, string `dateFormat`/`timeFormat` on 18.x, missing `licenseKey` | 1 on errors |
 | `license-doctor.mjs --key-file <file>` (or the `HANDSONTABLE_LICENSE_KEY` env var, or `--stdin`) | "Will this key block the grid?" — prints the state the installed version assigns (`missing`, `invalid`, `trial_hard_stop`, `release_expired`, …) and whether it blocks; flags pasted whitespace, quotes, typographic dashes, HyperFormula keys, and the `non-commercial-and-evaluation` key that v19.0 removed. Needs 18.1+ installed; to preview an upgrade, `npm i --prefix /tmp/ht-next handsontable@latest` and pass `--ht-dir /tmp/ht-next/node_modules/handsontable` | 1 if it blocks |
-| `migrate-v18.mjs [path] --project <dir>` | Upgrading to 18.x: lists every file:line to change with the migration-guide link. `--write` applies the mechanical fixes (`handsontable/common` imports, `--ht-wrapper-border-radius`, `wrapperBorderRadius`; `correctFormat` lines only once 18.x is installed). Top-level `build/`, `dist/`, `out/`, `coverage/`, `vendor/` are skipped and listed; unknown flags are rejected | 1 if manual items remain |
-| `migrate-v19.mjs [path] --project <dir>` | Upgrading from 18.1 to 19.0: lists every file:line with the migration-guide link, in two groups. "Needs a manual change" is code that stops working or is deprecated (the removed `non-commercial-and-evaluation` key, removed methods and types, `registerPlugin(Loading)` without `Dialog`, icon `::before` / `::after` selectors, `spliceCol()` / `spliceRow()`, the package versions, Browserslist targets below the 19.0 minimum). "Review" is behavior to check (`height: 'auto'`, `rowHeights`, array or function `colWidths`, a `beforeInit` in settings, `colToProp()` / `propToCol()`, custom editors, `dropdown` with `strict: false`, an `sr-SP` string outside the `language` option) and does not set the exit code. `--write` renames `columnHeaders` to `colHeaders` in an export call and, once 19.x is installed, `sr-SP` to `sr-Latn-RS` in the `language` option and `languages/sr-SP` paths, and `srSP` to `srLatnRS` where it is imported from `handsontable/i18n` | 1 if manual items remain |
 
-All four accept `--json`. Pass a real license key through `--key-file` or the env var (e.g. from the
+Both accept `--json`. Pass a real license key through `--key-file` or the env var (e.g. from the
 user's `.env`), not `--key`, so it stays out of the command line and the transcript. The license doctor
-never prints the full key.
-
-`migrate-v19.mjs` finds code patterns only. Many 19.0 changes show at run time (undo and redo, editors,
-wrapper re-renders), so after it runs, also work through the v19.0 section of `references/version-history.md` and the
-migration guide. It does not check code in inline `<script>` elements of `.html` files (for example a CDN page), so
-review those by hand. A `beforeInit` in settings is listed under Review, which does not set the exit code,
-but if it reads the grid it throws in 19.0 and the grid never finishes building. A project older than 18.x runs `migrate-v18.mjs` first. v19.0+ also ships its own runtime check,
-`validateSettings()` from `handsontable/settingsSchema`, which returns `{ valid, problems }` for a settings
-object without applying it (guide: https://handsontable.com/docs/react-data-grid/validate-settings/).
+never prints the full key. v19.0+ also ships its own runtime check, `validateSettings()` from
+`handsontable/settingsSchema`, which returns `{ valid, problems }` for a settings object without applying it
+(guide: https://handsontable.com/docs/react-data-grid/validate-settings/).
 
 ## Common Pitfalls
 
@@ -545,8 +546,7 @@ skill's folder.
 **Before answering any upgrade, migration, or "what changed in vX" question — and whenever the user is
 on a version older than 19.0 — read `references/version-history.md`.** It has a selection of the
 breaking changes and new features of v17.0, v17.1, v18.0, v18.1.x, and v19.0, with the
-migration-guide links. For code, also run
-`migrate-v18.mjs` / `migrate-v19.mjs` (Helper Scripts above).
+migration-guide links. To change a project's code, run the codemod ("Upgrading a Project Between Versions").
 
 What breaks in each release, in one line:
 

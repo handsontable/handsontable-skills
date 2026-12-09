@@ -9,11 +9,18 @@ name: Skill Scripts
 #
 # 18.1.0 is the oldest version the license doctor can classify keys for, so it
 # stays in the matrix as the compatibility floor.
+#
+# The codemod-contract job covers the upgrade workflow. The skill runs
+# @handsontable/codemod from the develop branch of handsontable/handsontable
+# and describes its JSON report, flags and some rule ids, so a change there can
+# make the skill text wrong. The weekly run is the alarm for that.
 
 on:
   pull_request:
     paths:
       - 'skills/handsontable/scripts/**'
+      - 'skills/handsontable/SKILL.md'
+      - 'skills/handsontable/references/upgrade-workflow.md'
       - 'tests/skill-scripts/**'
       - '.github/workflows/skill-scripts.yml'
   schedule:
@@ -68,6 +75,50 @@ jobs:
           TITLE="Weekly skill script check failed (handsontable@$HT_VERSION)"
           BODY=$(printf 'The scheduled skill script check failed against handsontable@%s.\n\nRun: %s\n\n```\n%s\n```\n' "$HT_VERSION" "$RUN_URL" "$CHECK_OUTPUT")
           # Search is fuzzy, so keep only an exact title match (the other leg's issue would match too).
+          EXISTING=$(gh issue list --state open --search "$TITLE in:title" --json number,title \
+            --jq ".[] | select(.title == \"$TITLE\") | .number" | head -n 1)
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi
+
+  codemod-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the codemod against the skill
+        id: check
+        run: |
+          set +e
+          OUTPUT=$(./tests/skill-scripts/codemod-contract.sh 2>&1)
+          STATUS=$?
+          echo "$OUTPUT"
+          {
+            echo 'output<<CODEMOD_CONTRACT_EOF'
+            echo "$OUTPUT" | grep -E '^FAIL' | head -n 40
+            echo "$OUTPUT" | tail -n 20
+            echo 'CODEMOD_CONTRACT_EOF'
+          } >> "$GITHUB_OUTPUT"
+          exit $STATUS
+
+      - name: Open or update tracking issue
+        if: failure() && steps.check.outcome == 'failure' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CHECK_OUTPUT: ${{ steps.check.outputs.output }}
+        run: |
+          TITLE="Weekly codemod contract check failed"
+          BODY=$(printf 'The codemod on the develop branch of handsontable/handsontable could not be run, or no longer matches the upgrade workflow in the handsontable skill.\n\nRun: %s\n\n```\n%s\n```\n' "$RUN_URL" "$CHECK_OUTPUT")
           EXISTING=$(gh issue list --state open --search "$TITLE in:title" --json number,title \
             --jq ".[] | select(.title == \"$TITLE\") | .number" | head -n 1)
           if [ -n "$EXISTING" ]; then

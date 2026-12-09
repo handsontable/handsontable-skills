@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# The handsontable skill tells the agent to run @handsontable/codemod from the
+# Handsontable repository and describes its JSON report, flags and some rule
+# ids. The tool lives in another repository and the skill follows a moving
+# branch, so this runs it on the fixtures and fails when it stops matching the
+# skill text. Needs network access (GitHub and the npm registry).
+#
+# Usage: tests/skill-scripts/codemod-contract.sh
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+SKILL="$ROOT/skills/handsontable"
+FIXTURES="$ROOT/tests/skill-scripts/fixtures"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# The command must be the one the skill gives.
+CODEMOD='github:handsontable/handsontable#develop&path:/codemod'
+grep -qF "CODEMOD='$CODEMOD'" "$SKILL/references/upgrade-workflow.md" \
+  || { echo "FAIL  upgrade-workflow.md no longer holds CODEMOD='$CODEMOD'"; exit 1; }
+# run <output file> <codemod arguments...>: a fetch error or a refusal is reported as such, with the
+# document the tool printed, and not as a mismatch with the skill.
+run() {
+  local out="$1" code=0; shift
+  npx -y pnpm@10 dlx "$CODEMOD" "$@" > "$out" || code=$?
+  if [ "$code" != 0 ]; then
+    echo "FAIL  the codemod could not be fetched or run (exit $code): $*"; cat "$out"; exit 1
+  fi
+}
+
+cp -R "$FIXTURES/project19" "$WORK/project19"
+cp -R "$FIXTURES/project" "$WORK/project"
+
+echo "Running the codemod from $CODEMOD..."
+(cd "$WORK/project19" && run "$WORK/run19.json" migrate --from 18.1 --dry-run --json)
+(cd "$WORK/project" && run "$WORK/run18.json" migrate --dry-run --json)
+(cd "$WORK/project" && run "$WORK/list.json" migrate --from 16.1 --list --json)
+(cd "$WORK" && run "$WORK/help.txt" --help)
+
+diff -r "$FIXTURES/project" "$WORK/project" && diff -r "$FIXTURES/project19" "$WORK/project19" \
+  || { echo "FAIL  the dry run changed a file"; exit 1; }
+
+node "$ROOT/tests/skill-scripts/codemod-contract.mjs" \
+  "$SKILL" "$WORK/run19.json" "$WORK/run18.json" "$WORK/list.json" "$WORK/help.txt"

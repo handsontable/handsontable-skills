@@ -1,0 +1,157 @@
+# Upgrade Workflow: Run the Codemod, Then Judge Its Report
+
+An upgrade has two layers. `@handsontable/codemod` is the deterministic one: it rewrites what is certain
+and reports everything else. You are the second one. The codemod reads one file at a time, has no type
+information, and never guesses, so its output is a starting point that you check against the whole
+project, finish, and correct where the project shows that a change is wrong.
+
+The per-version change lists are in `references/version-history.md`.
+
+## 1. Run it
+
+The package is not on npm yet, so run it from the `develop` branch of the Handsontable repository, in the
+project root. It needs network access, Node.js 20+, and a project on 16.1 or later.
+
+```bash
+CODEMOD='github:handsontable/handsontable#develop&path:/codemod'
+npx -y pnpm@10 dlx "$CODEMOD" migrate --dry-run --json                               # preview, writes nothing
+npx -y pnpm@10 dlx "$CODEMOD" migrate --json --report ../handsontable-migration.md   # apply
+```
+
+**Before the first run, tell the user what it does.** `npx` fetches pnpm, and pnpm fetches the `codemod/`
+directory of `github.com/handsontable/handsontable` with its dependencies and runs it locally (npm cannot
+install the package from the repository). The tool itself makes no network request, starts no program but
+`git`, reads the project files as text without running them, and writes only the files it migrates and the
+report.
+
+**If it cannot be fetched or run** (offline, a blocked registry or GitHub, Node.js below 20), say so, and
+migrate by hand from `references/version-history.md` and the migration guide. Never skip it silently, and do
+not present a hand migration as the codemod's result.
+
+1. **Start from a clean git tree.** The tool refuses to write when `git status` shows changes (untracked
+   files count), so the migration is one diff the user can review and revert. Commit first, and commit
+   the first run before a second one (`--aggressive`, `--only`). Use `--allow-dirty` only when the user
+   asks for it. Outside a git repository the tool only warns before it writes, so there is no diff to
+   review or revert: tell the user.
+2. **Dry run** (first command). Nothing is written. Tell the user the `counts` and the
+   `from` and `to` versions before you apply anything.
+3. **Apply** (second command). Keep the `--report` file outside the project: it is a Markdown checklist
+   of the same entries.
+4. **Then:** install packages (the tool edits `package.json` and installs nothing), run the project's
+   formatter (the tool does not format, and a rewritten object can print on more lines), then the type
+   check and the tests.
+
+| Flag | Use |
+| --- | --- |
+| `--from <version>` | The version the project is on. Detected from `node_modules/handsontable`, then from `package.json`. Pass it when the tool asks, and on every re-run: the first run raised the range in `package.json`. |
+| `--to <version>` | Target version. Defaults to the newest released migration. |
+| `--only <ruleId>` | Run one rule; repeatable; a trailing `*` matches a prefix. |
+| `--list` | List the rules in the range and exit (`--list --json` for a document). |
+| `--aggressive` | Also rewrite settings objects found with medium confidence. Use it only after you have read the report of a normal run. |
+| `--no-todo` | Leave no `TODO(handsontable-codemod ...)` comments. The report is then the only record. |
+| `--include-draft` | Include a migration that is still a draft (the next major). Its rules can change before the release. |
+| `--allow-uncovered` | Run on a project older than 16.1. The report then starts with the guides the tool does not cover. |
+
+Covered migrations: 16.1 to 17.0, 17.x to 18.0, 18.0 to 18.1, 18.1 to 19.0, chained in one run. A project
+older than 16.1 stops with exit code 2 and names the earlier migration guides: follow those first.
+
+Exit codes: `0` done (also when manual steps are left), `1` a file could not be read, parsed or written
+(the other files are migrated), `2` a usage error or a refusal. On `1` or `2`, read the `error` field.
+
+## 2. Read the JSON document
+
+| Field | Meaning |
+| --- | --- |
+| `counts` | `changed`, `manual`, `review`, `warning`, `notes`, `filesChanged`; `marked` and `markedReview` count the entries that have a marker in the code. |
+| `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`) or `suggestions` (`[{ line, code }]`). |
+| `notAutomated[]` | Sections of the migration guides in the range that no rule covers: `guideUrl` and `reason`. |
+| `skipped[]` | Files the run did not analyze: `file` and `reason`. |
+| `changes[]` | Dry run only: `{ file, diff }` for each file. |
+| `notes`, `error` | Notes about the run; the refusal or error message, or `null`. |
+
+A real run adds marker lines, so a `line` from the report can sit a few lines lower in the file
+afterwards. Find the spot by its marker or by the code.
+
+## 3. Judge every entry
+
+**`changed`: audit it, do not trust it blindly.** Read the diff of each one and search the project for
+what the tool could not see: it does not follow a settings object across files, and it follows a name
+one hop inside a file. Keep the change, adjust it, or replace it, and record why. Cases to check:
+
+- `19.0.0/col-widths-null` turns `colWidths: null` into `colWidths: 50`. A `modifyColWidth` callback or a
+  `getColWidth()` read in another file got `null` in 18.1 and gets `50` now, so a `width === null`
+  branch there stops running. If the project has one, the rewrite is wrong for it: drop the `50` and
+  test `width == null` in the callback (19.0 passes `undefined`).
+- `18.0.0/correct-format-removed` deletes `correctFormat` (and a sibling rule deletes `datePickerConfig`)
+  because the built-in cell types ignore them. A custom validator, editor or renderer in another file
+  that reads the option is not seen. If one exists, restore the option or change that code with it.
+- `numericFormat.culture` moved to `locale` can leave `numericFormat: {}`. In 18.x an empty object
+  formats with the `Intl.NumberFormat` defaults (digit grouping on, three decimals), where 17.1 showed
+  every decimal and no grouping. Add `useGrouping: false` and `maximumFractionDigits: 20` to keep the
+  17.1 output; the tool names them in a note and does not write them.
+- A type rename to a type of another shape is applied, with one note for the whole run that says what
+  changed in the shape. Check the code that builds or reads that type.
+- A default import can become unused after a rewrite; the tool keeps it in case it has side effects.
+
+**`manual`: the code stops working, throws, is removed or is deprecated. Change it.** `example` is
+taken from the migration guide: it shows the shape to aim for, never the user's code. `suggestions`
+are computed from the value at that spot (rules `18.0.0/numbro-pattern`, `18.0.0/moment-date-format`,
+`18.0.0/moment-time-format`, and the wrapper border width rules). They are never written to the file.
+Before you paste one, check the `locale` and currency it assumes against the app, and remember that
+18.0 date and time cells read ISO 8601 source data, so the data may need converting too. A spot
+without a suggestion still needs the manual step. Open `guideUrl` when the message is not enough.
+
+**`review`: the behavior changed and the code may already be right.** Decide from the project (a
+comment, a test, how the value is used), then either change the code or leave it. Leaving it is a
+valid result. Say which one you chose and why.
+
+**`warning`: the tool left something undone.** Three kinds, each named in the `message`:
+
+- A file it did not analyze, also listed in `skipped[]`: Less, Stylus, Sass and PostCSS files, Svelte,
+  Astro and MDX files, HTML pages with inline scripts that use Handsontable. Apply the rules there by hand.
+- A file it failed on and left unchanged (`parse-error`, `transform-error`, `read-error`, `write-error`;
+  the run exits with 1). Fix the cause and run again, or migrate that file by hand.
+- A `package.json` whose `handsontable` range is below `--from`: it was not raised, and the message
+  names the `--from` to run on that package.
+
+Vue, Angular and HTML templates are read but never rewritten: their findings are ordinary `manual` and
+`review` entries without a marker. Not seen at all: `angular.json` style entries and a `cells` function
+imported from another file.
+
+## 4. Work through `notAutomated`
+
+These are behavior changes that leave no pattern in code (editors, keyboard, wrappers, formulas). The codemod cannot tell whether they matter here. You can: for each entry, read its
+`reason`, then search the project for what it names (a custom editor, a kept `tr` or `td` reference, a
+React or Angular wrapper, date cells in formulas). Mark it "applies" or "does not
+apply". For the ones that apply, read the guide section at `guideUrl` and make the change or tell the
+user what to test. Do not paste the whole list to the user.
+
+## 5. Leave these decisions to the user
+
+The codemod never does them, and neither do you without asking:
+
+- **License key.** It never inserts or changes one. Do not invent a key, and do not leave the removed
+  `non-commercial-and-evaluation` key in the code you hand back: 19.0 blocks the grid with it. Put the
+  placeholder line `// licenseKey: 'your-license-key'` there, say that the grid stays blocked until the
+  user sets a key, and explain the options in `references/licensing.md`.
+- **Sanitizer.** It reports grids that pass HTML to a surface that 18.0 stopped sanitizing. The user
+  picks the sanitizer.
+- **Browser targets.** It reports Browserslist queries below the 19.0 minimums and never edits them.
+- **`peerDependencies`, `overrides`, `resolutions`, pnpm catalog entries, CDN URLs.** Reported, not
+  edited.
+
+## 6. Clear the markers
+
+`git grep -n "TODO(handsontable-codemod"` lists what is left. Delete a marker when its step is done or
+its review is decided. A marker for a spot to review reads like one for
+a manual step: the report says which it is. No marker exists for a step in an HTML page, a template or
+`package.json`, for notes on the whole run, or for the rules `18.1.0/license-key-missing`,
+`18.1.0/synthetic-header-mousedown` and `18.1.0/column-move-hooks`. Those are in the report only, so
+work from the `entries` list, not from the markers alone.
+
+## 7. Report to the user
+
+Close with a short summary in this order: what the codemod rewrote and you kept; rewrites you changed
+or replaced, each with its reason; manual steps you completed; spots to review and your decision for
+each; `notAutomated` changes that apply; what waits for the user's decision (section 5) or for a test
+in the browser. Do not call the upgrade done while a `manual` entry is open.
