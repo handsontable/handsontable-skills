@@ -373,8 +373,8 @@ expressions, `afterFormulasValuesUpdate`, and the v19.0 formula builder (`formul
 - **Server-side data (v17.1+):** the DataProvider plugin (`dataProvider` option) fetches, sorts, and
   mutates rows on a backend instead of holding them in memory. Its five required keys, the `fetchRows`
   callback, and the loading hooks are in `references/data-workflows.md`.
-- **Layout slots (v18+):** the `layout` option orders plugin UI (such as pagination and the column
-  summary) in the `top` and `bottom` slots around the grid. See `references/interaction-plugins.md`.
+- **Layout slots (v18+):** the `layout` option orders plugin UI (such as the pagination bar) and
+  elements you register in the `top` and `bottom` slots around the grid. See `references/interaction-plugins.md`.
 - **Notifications (v17.1+):** the Notification plugin (`notification: true`, singular) shows toast
   messages, triggered with `hot.getPlugin('notification').showMessage(...)`. See
   `references/interaction-plugins.md`.
