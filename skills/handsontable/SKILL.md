@@ -3,15 +3,14 @@ name: handsontable
 description: >
   Use this skill whenever the user asks about Handsontable DataGrid — a JavaScript data grid component with
   spreadsheet-like UX. Triggers include: mentions of "handsontable", "HotTable", "data grid",
-  "@handsontable/react-wrapper", spreadsheet component in React/Angular/Vue, HyperFormula formulas
-  inside a grid, cell types (dropdown, checkbox, date, numeric) in a grid context, or questions
-  about Handsontable theming, plugins, hooks, configuration options, or column/row features. Also
-  trigger when the user wants to add an editable spreadsheet-like table to a web app, asks about copy/paste, sorting,
-  filtering, frozen rows/columns, merged cells, or context menus in a grid, or upgrades between Handsontable versions
-  (a migration, breaking changes, a `@handsontable/codemod` report to finish). This skill covers Handsontable
-  DataGrid used with any framework (React, Angular, Vue 3, vanilla JS) and HyperFormula as the Formulas plugin
-  engine inside Handsontable DataGrid. Do NOT use this skill for headless/standalone HyperFormula usage without
-  Handsontable DataGrid — that is covered by the separate "hyperformula" skill.
+  "@handsontable/react-wrapper", a spreadsheet component in React/Angular/Vue, HyperFormula formulas inside
+  a grid, cell types (dropdown, checkbox, date, numeric), or questions about theming, plugins, hooks,
+  options, copy/paste, sorting, filtering, frozen rows/columns, merged cells, or context menus in a grid.
+  Also trigger when the user wants an editable spreadsheet-like table in a web app, or upgrades between
+  Handsontable versions (a migration, breaking changes, a `@handsontable/codemod` report to finish).
+  Covers Handsontable DataGrid with any framework (React, Angular, Vue 3, vanilla JS) and HyperFormula as
+  the Formulas plugin engine inside it. Do NOT use this skill for headless/standalone HyperFormula usage
+  without Handsontable DataGrid — that is covered by the separate "hyperformula" skill.
 ---
 
 # Handsontable DataGrid

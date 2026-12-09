@@ -1,15 +1,17 @@
 // Checks that the output of @handsontable/codemod still has the shape the
 // handsontable skill describes. Called by codemod-contract.sh with:
-//   <skill dir> <run19.json> <run18.json> <list.json> <help.txt>
+//   <skill dir> <run19.json> <run18.json> <list.json> <help.txt> <newest.json>
+// The runs and the list are pinned to --to 19.0; newest.json is the rule list with no --to.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [skillDir, run19Path, run18Path, listPath, helpPath] = process.argv.slice(2);
+const [skillDir, run19Path, run18Path, listPath, helpPath, newestPath] = process.argv.slice(2);
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 const run19 = readJson(run19Path);
 const run18 = readJson(run18Path);
 const list = readJson(listPath);
 const help = readFileSync(helpPath, 'utf8');
+const newest = readJson(newestPath);
 
 let failed = false;
 const check = (name, ok, detail = '') => {
@@ -21,7 +23,7 @@ const hasKeys = (object, keys) => keys.filter(key => !(key in object));
 const SEVERITIES = ['changed', 'manual', 'review', 'warning'];
 const ENTRY_KEYS = ['ruleId', 'severity', 'file', 'line', 'message', 'guideUrl', 'marker'];
 
-for (const [label, run] of [['18.1 to 19.0', run19], ['17 to 19.0', run18]]) {
+for (const [label, run] of [['18.1 to 19.0', run19], ['17.1 to 19.0', run18]]) {
   check(`${label}: schemaVersion is 1`, run.schemaVersion === 1, String(run.schemaVersion));
   check(`${label}: a dry run with no error`, run.mode === 'run' && run.dryRun === true && run.error === null,
     String(run.error));
@@ -55,7 +57,7 @@ check('18.1 to 19.0: a skipped file is also a "warning" entry',
 const withExample = run19.entries.find(entry => entry.example);
 check('18.1 to 19.0: an entry carries example.after', typeof withExample?.example.after === 'string');
 const suggestion = run18.entries.find(entry => entry.suggestions)?.suggestions[0];
-check('17 to 19.0: an entry carries suggestions[{ line, code }]',
+check('17.1 to 19.0: an entry carries suggestions[{ line, code }]',
   Boolean(suggestion && 'line' in suggestion && typeof suggestion.code === 'string'));
 
 // Every rule id and every flag the skill names must exist in the tool. A rule
@@ -75,5 +77,9 @@ for (const flag of quotedFlags) check(`flag ${flag} exists`, new RegExp(`(?<![\\
 if (failed) {
   console.log('\nThe codemod no longer matches what the skill says. Update skills/handsontable/references/upgrade-workflow.md.');
   process.exit(1);
+}
+if (newest.to !== '19.0.0') {
+  console.log(`\nNOTE  the codemod now migrates up to ${newest.to}. This check is pinned to 19.0: review the skill's`
+    + ' version lists and upgrade-workflow.md for the new migration, then move the pin.');
 }
 console.log('\nThe codemod matches the skill.');

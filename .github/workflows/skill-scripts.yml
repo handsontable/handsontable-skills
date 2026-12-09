@@ -19,7 +19,7 @@ on:
   pull_request:
     paths:
       - 'skills/handsontable/scripts/**'
-      - 'skills/handsontable/SKILL.md'
+      - 'skills/*/SKILL.md'
       - 'skills/handsontable/references/upgrade-workflow.md'
       - 'tests/skill-scripts/**'
       - '.github/workflows/skill-scripts.yml'

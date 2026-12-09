@@ -33,13 +33,14 @@ cp -R "$FIXTURES/project19" "$WORK/project19"
 cp -R "$FIXTURES/project" "$WORK/project"
 
 echo "Running the codemod from $CODEMOD..."
-(cd "$WORK/project19" && run "$WORK/run19.json" migrate --from 18.1 --dry-run --json)
-(cd "$WORK/project" && run "$WORK/run18.json" migrate --dry-run --json)
-(cd "$WORK/project" && run "$WORK/list.json" migrate --from 16.1 --list --json)
+(cd "$WORK/project19" && run "$WORK/run19.json" migrate --from 18.1 --to 19.0 --dry-run --json)
+(cd "$WORK/project" && run "$WORK/run18.json" migrate --from 17.1 --to 19.0 --dry-run --json)
+(cd "$WORK/project" && run "$WORK/list.json" migrate --from 16.1 --to 19.0 --list --json)
+(cd "$WORK/project" && run "$WORK/newest.json" migrate --from 16.1 --list --json)
 (cd "$WORK" && run "$WORK/help.txt" --help)
 
 diff -r "$FIXTURES/project" "$WORK/project" && diff -r "$FIXTURES/project19" "$WORK/project19" \
   || { echo "FAIL  the dry run changed a file"; exit 1; }
 
 node "$ROOT/tests/skill-scripts/codemod-contract.mjs" \
-  "$SKILL" "$WORK/run19.json" "$WORK/run18.json" "$WORK/list.json" "$WORK/help.txt"
+  "$SKILL" "$WORK/run19.json" "$WORK/run18.json" "$WORK/list.json" "$WORK/help.txt" "$WORK/newest.json"

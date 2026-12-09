@@ -22,6 +22,20 @@ echo "Installed $(node -p "require('$HT_DIR/package.json').version")"
 HT_MAJOR="$(node -p "parseInt(require('$HT_DIR/package.json').version, 10)")"
 
 FAIL=0
+
+# The Agent Skills specification caps the frontmatter description at 1024 characters, and a platform
+# that enforces it rejects or cuts a longer one. Counted after folding the `>` block.
+for SKILL_FILE in "$ROOT"/skills/*/SKILL.md; do
+  LENGTH="$(node -e '
+    const text = require("fs").readFileSync(process.argv[1], "utf8");
+    const block = text.match(/^description:\s*>?-?\s*\n((?:[ \t]+.*\n)+)/m) || text.match(/^description:\s*(.+)\n/m);
+    if (!block) { console.log(-1); process.exit(); }
+    console.log(block[1].split("\n").map(line => line.trim()).filter(Boolean).join(" ").length);
+  ' "$SKILL_FILE")"
+  NAME="$(basename "$(dirname "$SKILL_FILE")")"
+  if [ "$LENGTH" -ge 1 ] && [ "$LENGTH" -le 1024 ]; then echo "ok    $NAME: description is $LENGTH characters"
+  else echo "FAIL  $NAME: description is $LENGTH characters (1 to 1024 allowed)"; FAIL=1; fi
+done
 check() { # check <name> <expected-exit> <command...>
   local name="$1" expected="$2"; shift 2
   local out code=0

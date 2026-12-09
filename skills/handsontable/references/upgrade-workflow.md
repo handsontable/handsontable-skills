@@ -154,4 +154,6 @@ work from the `entries` list, not from the markers alone.
 Close with a short summary in this order: what the codemod rewrote and you kept; rewrites you changed
 or replaced, each with its reason; manual steps you completed; spots to review and your decision for
 each; `notAutomated` changes that apply; what waits for the user's decision (section 5) or for a test
-in the browser. Do not call the upgrade done while a `manual` entry is open.
+in the browser. Do not call the upgrade done while a `manual` entry is open, with one exception: an entry
+that waits for the user's decision (section 5) is reported as pending, and the upgrade as complete except
+for it. Keep the marker of a pending entry in the code.
