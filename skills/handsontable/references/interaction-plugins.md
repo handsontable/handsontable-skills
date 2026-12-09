@@ -373,20 +373,26 @@ Docs: https://handsontable.com/docs/react-data-grid/dialog/
 
 ## Layout & UI slots (v18+)
 
-v18 introduced a new layout system that renders plugin UI elements into orderable wrapper slots around the grid. The `layout` option lets you control the order of elements in the `top` and `bottom` slots — for example, deciding whether the pagination bar shows above or below the column summary.
+v18 introduced a new layout system that renders plugin UI elements into orderable wrapper slots around the grid. The `layout` option orders the elements in the `top` and `bottom` slots. The built-in keys are `'pagination'` (bottom slot) and, in v19.0, `'sheetsBar'` (bottom slot by default) and `'formulaBuilder'` (top slot, the formula bar shown with `showFormulaBar: true`). No built-in plugin registers a `'summary'` key, and a listed key that nothing registered is ignored. To order your own UI around the built-in elements, register an element on the layout manager under a key you choose, then list that key in `layout`:
 
-```jsx
-<HotTable
-  pagination={{ pageSize: 25 }}
-  columnSummary={/* ... */}
-  layout={{
-    // Elements you list are placed first in that order; anything else
-    // renders after them in the default weight order.
-    bottom: ['pagination', 'summary'],
-  }}
-  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
-/>
+```js
+const hot = new Handsontable(container, {
+  data,
+  pagination: true,
+  layout: {
+    // Keys you list come first, in that order; any other element follows by its default weight.
+    bottom: ['summary', 'pagination'],
+  },
+  // licenseKey: 'your-license-key', // get a key at https://handsontable.com/pricing/
+});
+
+// 'summary' is a custom key: it exists only because this element is registered under it.
+const summary = document.createElement('div');
+summary.textContent = '3 items in stock';
+hot.getLayoutManager().register('summary', summary, { side: 'bottom', weight: 100 });
 ```
+
+In React, call `register()` on the instance from the ref (`hotRef.current?.hotInstance`, see "Accessing the Instance (Ref)" in `SKILL.md`). `hot.getLayoutManager().unregister('summary', 'bottom')` removes the element, and `updateSettings({ layout })` changes the order later.
 
 Notes (from the v18 docs):
 
