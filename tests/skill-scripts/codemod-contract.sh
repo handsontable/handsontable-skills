@@ -43,7 +43,16 @@ echo "Running the codemod from $CODEMOD..."
 # A project older than the oldest covered version is a refusal: exit code 2 and a document with `error`.
 REFUSAL=0
 (cd "$WORK/project" && npx -y pnpm@10 dlx "$CODEMOD" migrate --from 15 --dry-run --json > "$WORK/refusal.json") || REFUSAL=$?
-[ "$REFUSAL" = 2 ] || { echo "FAIL  --from 15 exited $REFUSAL, the skill says 2"; exit 1; }
+if [ "$REFUSAL" != 2 ]; then
+  # Exit 2 with a JSON document is the refusal. Anything else is either a fetch or start failure
+  # (no document) or a changed exit code (a document with another exitCode).
+  if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$WORK/refusal.json" 2>/dev/null; then
+    echo "FAIL  --from 15 exited $REFUSAL, the skill says 2"
+  else
+    echo "FAIL  the codemod could not be fetched or run (exit $REFUSAL): migrate --from 15 --dry-run --json"
+  fi
+  cat "$WORK/refusal.json"; exit 1
+fi
 
 diff -r "$FIXTURES/project" "$WORK/project" && diff -r "$FIXTURES/project19" "$WORK/project19" \
   || { echo "FAIL  the dry run changed a file"; exit 1; }
