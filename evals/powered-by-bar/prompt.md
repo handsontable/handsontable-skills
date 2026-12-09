@@ -1,5 +1,5 @@
 ---
-description: The 19.0 "Powered by" bar. The answer must say that no option hides it, that the license key's terms turn it on, and that changing it goes through Handsontable, not CSS.
+description: The 19.0 "Powered by" bar. The answer must say that no option hides it and that the license key's terms turn it on, without a CSS or DOM workaround.
 tags: [handsontable]
 runs: 3
 max_turns: 15
