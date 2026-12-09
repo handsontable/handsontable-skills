@@ -1,6 +1,8 @@
 ---
 # `builder` is the one required key of the formulaBuilder settings object (the hyperformula-ui
 # module namespace). `formulaBuilder: true` or an object without it leaves the plugin disabled.
+# Anchored to code (a key after `{`, `,` or a line start, with an identifier value), not prose.
 type: regex
-pattern: '\bbuilder\s*:'
+flags: m
+pattern: '(?:^|[{,])[ \t]*builder\s*:\s*[A-Za-z_$]'
 ---

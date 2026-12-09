@@ -1,5 +1,5 @@
 ---
-description: An Angular app on 19.0 behind the lock screen. The answer must explain the deprecated NON_COMMERCIAL_LICENSE constant and set one key for every grid through HOT_GLOBAL_CONFIG's license field.
+description: An Angular app on 19.0 behind the lock screen. The answer must say NON_COMMERCIAL_LICENSE holds the removed key, drop it from the components, and set one key for every grid through the license field of HOT_GLOBAL_CONFIG.
 tags: [handsontable]
 runs: 3
 max_turns: 15
