@@ -9,6 +9,10 @@ Cross-cutting gotchas that aren't tied to a specific API or config option. Autho
 
 See [error-handling.md](error-handling.md) — checking `CellError`, `ErrorType` enum, `getCellValueDetailedType`, common error causes.
 
+## `gpl-v3` license key is invalid in v4.0.0 (breaking)
+
+HyperFormula 4.0.0 changed its license from GPLv3 to a proprietary license. The `'gpl-v3'` key is no longer accepted: every function call returns `#LIC!` and license-gated API methods throw `LicenseCapabilityMissingError`. Use a commercial license key. To keep using `'gpl-v3'`, stay on HyperFormula 3.5.0 (which remains available under GPLv3 but will not receive further updates). See the [migration guide](https://handsontable.com/docs/hyperformula/guide/migration-from-3.x-to-4.0.html).
+
 ## Always call `destroy()` in long-running apps
 
 HyperFormula maintains internal data structures (dependency graph, address mapping) that are **not** garbage-collected until `destroy()` is called. Leaking instances in servers or SPAs accumulates memory.
@@ -69,6 +73,21 @@ Before 3.5.0, passing a stride greater than the window size returned `#VALUE!`. 
 ## `VERSION` function output changed in 3.5.0
 
 The `VERSION` function now returns only the HyperFormula version string (e.g. `HyperFormula v3.5.0`) without the license key status appended. Code that parsed the old format must be updated.
+
+## Breaking changes in v4.0.0
+
+Several formula behaviors changed to match Microsoft Excel more closely. Key items to audit when upgrading from 3.x:
+
+- **`#CALC!` error added** (`ErrorType.CALC`): `FILTER` and `UNIQUE` return `#CALC!` instead of `#N/A` for an empty result; `SEQUENCE` returns `#CALC!` instead of `#VALUE!` when rows/columns truncate to 0; `TEXTJOIN` and the new `CONCAT` return `#CALC!` when the result exceeds 32,767 characters. `IFNA()`/`ISNA()` no longer catch `#CALC!` — use `IFERROR()`/`ISERROR()` instead. Custom language packs must add `errors.CALC` or `registerLanguage()` throws `MissingTranslationError`.
+- **`INDEX` behavior changed**: a row/column past the range returns `#REF!` (was `#NUM!`); fractional row/column is truncated; row or column of `0` returns the whole column/row (spilled); `area_num` argument now accepted.
+- **`FILTER` `include` argument**: text values (including `""` and `"TRUE"`) now return `#VALUE!` instead of being dropped or kept. Return `FALSE()` instead of `""` in condition columns.
+- **Empty text `""` in arithmetic**: `=""+1` and similar now return `#VALUE!` instead of treating `""` as `0`, matching Excel. Wrap references in `N()` or return `0` instead of `""` from `IF`.
+- **Aggregations through `INDEX`/`IF`/etc.**: `SUM`, `AVERAGE`, `MAX`, etc. now ignore text, booleans, and blanks reached through `INDEX`, `CHOOSE`, `IF`, `IFS`, `SWITCH`, `XLOOKUP`, named expressions, or parentheses — matching Excel. Wrap in `N()` to count booleans as before.
+- **`evaluateNullToZero` API change**: with this option on, `getCellValue()`, `getSheetValues()`, etc. now return `0` for empty cells (was `null`). Use `isCellEmpty()` to detect empty cells.
+- **Polish/Turkish function name changes**: `ROCZ.PRZYCH` now maps to `DURATION` (was `PDURATION`); use `O.CZAS.TRWANIA` for `PDURATION`. `DEĞER` now maps to `PRICE` (was `VALUE`); use `SAYIYAÇEVİR` for `VALUE`.
+- **`TEXT` function**: supports advanced formats (`#,##0.00`, positive/negative/zero sections). Some masks now return different text or `#VALUE!`. `stringifyDateTime`/`stringifyDuration` callbacks now receive the mask without its color tag (e.g. `[Red]`).
+
+See the full [3.x to 4.0 migration guide](https://handsontable.com/docs/hyperformula/guide/migration-from-3.x-to-4.0.html).
 
 ## Known hard limits
 

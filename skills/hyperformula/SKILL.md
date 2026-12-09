@@ -119,6 +119,7 @@ All links resolve to `hyperformula.handsontable.com` unless noted.
 - 0.6 → 1.0 migration: https://hyperformula.handsontable.com/docs/guide/migration-from-0.6-to-1.0.html
 - 1.x → 2.0 migration: https://hyperformula.handsontable.com/docs/guide/migration-from-1.x-to-2.0.html
 - 2.x → 3.0 migration: https://hyperformula.handsontable.com/docs/guide/migration-from-2.x-to-3.0.html
+- 3.x → 4.0 migration: https://handsontable.com/docs/hyperformula/guide/migration-from-3.x-to-4.0.html
 
 ### API Reference
 - API overview: https://hyperformula.handsontable.com/docs/api/
@@ -140,5 +141,5 @@ All links resolve to `hyperformula.handsontable.com` unless noted.
 
 ---
 
-> **Last updated: 2026-10-09 · Aligned with HyperFormula 3.5.0.**
+> **Last updated: 2026-12-02 · Aligned with HyperFormula 4.0.0.**
 > If the user is on a newer release, confirm API shape against the latest docs (see the **Release notes** link above) before relying on this file.
