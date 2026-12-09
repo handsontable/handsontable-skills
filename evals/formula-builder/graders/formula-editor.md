@@ -7,5 +7,5 @@
 # line or before a `key:` or method, so a comma list in prose does not match.
 type: regex
 flags: m
-pattern: '\bhotEditor\s*[=:]\s*\{?\s*[''"`]formula[''"`]|(?<!^-[^\n]*)(?<!^[^`\n]*(?:`[^`\n]*`[^`\n]*)*`[^`\n]*)(?:^\+?|\{|(?<=\{[^\n]*),|,(?=[ \t]*(?:async[ \t]+)?\w+\s*[:(]))[ \t]*editor\s*:\s*[''"`]formula[''"`]'
+pattern: '(?<!^-[^\n]*)(?<!^[ \t]*(?://|/?\*)[^\n]*)(?<!^[^`\n]*(?:`[^`\n]*`[^`\n]*)*`[^`\n]*)\bhotEditor\s*[=:]\s*\{?\s*[''"`]formula[''"`]|(?<!^-[^\n]*)(?<!^[^`\n]*(?:`[^`\n]*`[^`\n]*)*`[^`\n]*)(?:^\+?|\{|(?<=\{[^\n]*),|,(?=[ \t]*(?:async[ \t]+)?\w+\s*[:(]))[ \t]*editor\s*:\s*[''"`]formula[''"`]'
 ---
