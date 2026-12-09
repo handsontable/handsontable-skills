@@ -51,8 +51,9 @@ This skill folder also ships topic references with verified, copy-pasteable patt
 relevant one before writing code in its area:
 
 - `references/version-history.md` — breaking changes and new features of v17.0, v17.1, v18.0,
-  v18.1.x and v19.0. **Read it before any upgrade, migration, or "what changed" answer**, and when
-  the user is on a version older than 19.0.
+  v18.1.x and v19.0. **Read it before any upgrade, migration, or "what changed" answer**, when
+  the user is on a version older than 19.0, and for the wrapper border or date, time and number
+  format details.
 - `references/licensing.md` — license kinds, plans, which keys block the grid, expiry, tiers, and the
   Angular `NON_COMMERCIAL_LICENSE` constant. Read it for any license key or lock-screen question.
 - `references/installation.md` — vanilla JS (npm and CDN), Angular, and Vue 3 setup.
@@ -550,8 +551,9 @@ For the full organized directory of documentation links, read `references/docs-m
 skill's folder.
 
 **Before answering any upgrade, migration, or "what changed in vX" question — and whenever the user is
-on a version older than 19.0 — read `references/version-history.md`.** It has the full lists for
-v17.0, v17.1, v18.0, v18.1.x, and v19.0, with the migration-guide links. For code, also run
+on a version older than 19.0 — read `references/version-history.md`.** It has a selection of the
+breaking changes and new features of v17.0, v17.1, v18.0, v18.1.x, and v19.0, with the
+migration-guide links. For code, also run
 `migrate-v18.mjs` / `migrate-v19.mjs` (Helper Scripts above).
 
 What breaks in each release, in one line:
@@ -2485,9 +2487,9 @@ How Handsontable DataGrid is licensed, which keys block the grid, and where the 
 
 ## What blocks the grid
 
-- **v18.1+: a missing or invalid `licenseKey` blocks the grid** with a modal that cannot be closed (v18.0 showed only a notice below the grid).
+- **v18.1+: a missing or invalid `licenseKey` blocks the grid** with a modal that cannot be closed (v18.0 showed only a notice below the grid). This typically bites environments where the notice used to be ignored — local dev, CI, end-to-end test suites, Storybook and demo builds. Pass a valid key to every instance in every environment: a trial key for evaluation, a commercial key, or the free license for non-commercial projects.
 - **v19.0+: the `non-commercial-and-evaluation` key is removed and counts as an invalid key.** It, and its second form `ht68e-1f2b7-47158-70b05-0842f`, read as invalid, so a lock screen covers the grid; v18.x and earlier still accept both.
-- An expired commercial key (perpetual past its maintenance date, or a lapsed subscription) never blocks — a notice appears below the grid and in the console while every feature keeps working.
+- An expired commercial key (perpetual past its maintenance date, or a lapsed subscription) never blocks — a notice appears below the grid and in the console while every feature keeps working. v18.1 also detects expired keys again — in v18.0 that detection silently never ran — so expired-key notices reappear after upgrading.
 - A **trial** key is different: after its expiration date a message appears, and once the grace period stored in the key also passes, a blocking screen replaces the grid.
 - **v19.0+:** a key whose license terms ask for it shows a "Powered by Handsontable DataGrid" bar below the grid, and no option turns it off; a trial key follows the same rule.
 - **v19.0+: entitlement license keys are checked more strictly.** Pass the whole key exactly as issued: the text and the bracketed block, with nothing after the block. Spaces and line breaks inside it are ignored.
@@ -2495,8 +2497,7 @@ How Handsontable DataGrid is licensed, which keys block the grid, and where the 
 ## Passing the key
 
 - **License key in snippets:** the snippets in this skill carry the key as a commented-out line (`// licenseKey: 'your-license-key'`), as the official docs do. Uncomment it and use your own key; without a key the grid shows a blocking screen.
-
-- **Missing or invalid `licenseKey` blocks the grid in v18.1+**: the grid is covered by a modal that cannot be closed (v18.0 showed only a notice below the grid). This typically bites environments where the notice used to be ignored — local dev, CI, end-to-end test suites, Storybook and demo builds. Pass a valid key to every instance in every environment: a trial key for evaluation, a commercial key, or the free license for non-commercial projects. In v19.0+ the `non-commercial-and-evaluation` key no longer counts as valid (v18.x accepts it). `licenseKey` is read once at initialization — passing a new one through `updateSettings()` does not re-evaluate it; recreate the instance instead (v19.0+: only the tiers a key names are read again from a key passed through `updateSettings()`; the license status and its notices still need a new instance). An expired commercial key or lapsed subscription never blocks (notice + console error, features keep working; only an expired **trial** blocks, once the key's grace period passes). v18.1 also detects expired keys again — in v18.0 that detection silently never ran — so expired-key notices reappear after upgrading.
+- **`licenseKey` is read once at initialization** — passing a new one through `updateSettings()` does not re-evaluate it; recreate the instance instead (v19.0+: only the tiers a key names are read again from a key passed through `updateSettings()`; the license status and its notices still need a new instance).
 - **`NON_COMMERCIAL_LICENSE` (Angular) holds the removed key**: from v19.0 the `@handsontable/angular-wrapper` constant `NON_COMMERCIAL_LICENSE` is deprecated, because it holds the `non-commercial-and-evaluation` key, and it will be removed in v20.0. Pass your own key through `licenseKey` in `GridSettings`, or through the `license` field of `HOT_GLOBAL_CONFIG`.
 
 ## Checking a key
@@ -2921,7 +2922,7 @@ Or locally: `node_modules/handsontable/*.d.ts` in any project with Handsontable 
 # Version History (v17.0 – v19.0)
 
 Breaking changes, behavior changes, and new features for each Handsontable DataGrid release, newest
-first. The latest version is 19.0.0 (November 2026). The lists are a selection: for anything not on
+first. The lists are a selection: for anything not on
 them, read the migration guide where one is linked. Docs for one version live under
 `/docs/<version>/react-data-grid/` (for example `/docs/17.0/react-data-grid/`).
 
@@ -3067,15 +3068,6 @@ Migration guide: https://handsontable.com/docs/react-data-grid/migration-from-17
 
 ### Dates, times and numbers in detail
 
-v18 **reimplemented** the `date` and `time` cell types natively — moment.js and Pikaday were
-removed, but the `date` and `time` type names still work and are interchangeable with the new
-`intl-date` / `intl-time` names (same implementation). In v18+, all four take object-based
-format options (`Intl.DateTimeFormat` shape) and require ISO 8601 source data; the legacy
-string `dateFormat`/`timeFormat` and `datePickerConfig` options are ignored with a console
-warning, and `correctFormat` was removed. Date/time cells no longer auto-correct input —
-normalize or correct entered values with `valueParser` and/or `valueSetter`.
-`datePickerConfig` has no replacement; the editor is the browser native date input.
-
 v18.1 adds **`intl-datetime`** for combined date-and-time values: ISO 8601 date-time
 strings in source data, display via the `dateTimeFormat` option (an `Intl.DateTimeFormat`
 options object — a `{ dateStyle, timeStyle }` shortcut or a custom shape), a native
@@ -3091,10 +3083,6 @@ Pitfall notes:
 
 - **Custom CSS targeting the wrapper**: v18 introduced new wrapper elements (`.ht-grid-content`, `.ht-slot-top`, `.ht-slot-bottom`, `.ht-overlay`). Selectors like `.ht-root-wrapper > .ht-grid > .handsontable` will break — target `.ht-grid-content > .handsontable` instead. Also, the `--ht-wrapper-border-radius` CSS var was renamed to `--ht-border-radius`, and `--ht-wrapper-border-width` / `--ht-wrapper-border-color` were removed. Their defaults were `0px` and the base border color, so v18 renders **no wrapper border by default**. To restore a visible outline, put a `box-shadow` on `.ht-root-wrapper`, scoped to your theme class — `.ht-theme-main .ht-root-wrapper { box-shadow: 0 0 0 1px #a0aec0; }`. Do **not** reach for a plain `border` on `.ht-grid-content`: it ignores `--ht-border-radius` and sits inside the new wrapper DOM rather than around it.
 
-v18 removed `--ht-wrapper-border-width` and `--ht-wrapper-border-color`, and renamed
-`--ht-wrapper-border-radius` to `--ht-border-radius`. The removed variables defaulted to `0px` and the base
-border color, so by default the table renders no wrapper border. Recreate one with a `box-shadow`:
-
 ```css
 .ht-theme-main {
   --ht-border-radius: 8px;        /* renamed from --ht-wrapper-border-radius */
@@ -3105,9 +3093,6 @@ border color, so by default the table renders no wrapper border. Recreate one wi
   box-shadow: 0 0 0 1px #a0aec0;  /* replaces --ht-wrapper-border-width / -color */
 }
 ```
-
-A plain `border` on `.ht-grid-content` is not the equivalent — it does not follow `--ht-border-radius` and is
-applied inside the wrapper instead of around it.
 
 ## v17.1 changes (May 2026)
 
