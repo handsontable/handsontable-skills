@@ -32,7 +32,7 @@ validation, pagination, and 400+ built-in formulas via HyperFormula.
 - **Latest version:** 19.0.0 (November 2026)
 - **Frameworks:** Vanilla JS/TS, React (`@handsontable/react-wrapper`), Angular (`@handsontable/angular-wrapper`), Vue 3 (`@handsontable/vue3`)
 - **React wrapper requires:** React 18+
-- **License:** a free trial for evaluation, paid for commercial use, and a free license that qualifying non-commercial projects (such as teaching or academic research) apply for through Handsontable sales. **v19.0+: the `non-commercial-and-evaluation` key (and its second form) is removed and counts as an invalid key**; v18.x and earlier still accept it. Per-developer annual license, offline validation (no server connection). **v18.1+: a missing or invalid `licenseKey` blocks the grid** with a modal that cannot be closed (v18.0 showed only a notice below the grid). An expired commercial key (perpetual past its maintenance date, or a lapsed subscription) never blocks — a notice appears below the grid and in the console while every feature keeps working. A **trial** key is different: after its expiration date a message appears, and once the grace period stored in the key also passes, a blocking screen replaces the grid. **v19.0+:** a key whose license terms ask for it shows a "Powered by Handsontable DataGrid" bar below the grid, and no option turns it off; a trial key follows the same rule. Entitlement license keys are also supported (v18.1+); validation stays offline for every key kind. **v19.0+:** an entitlement key can name a tier. There is one tier, Professional, and it includes every feature; a key that names no tier, as every key issued before 19.0, also turns on every feature. Plans on the [pricing page](https://handsontable.com/pricing): Trial (free, 45 days) and Enterprise (commercial). The price depends on the number of end users, so ask Sales for a quote.
+- **License:** a free trial for evaluation, paid for commercial use, and a free license that qualifying non-commercial projects apply for through Handsontable sales. **v18.1+: a missing or invalid `licenseKey` blocks the grid** with a modal that cannot be closed (v18.0 showed only a notice below the grid). **v19.0+: the `non-commercial-and-evaluation` key is removed and counts as an invalid key**; v18.x and earlier still accept it. An expired commercial key never blocks; an expired trial key does, once the grace period stored in the key passes. Validation is offline. Key kinds, tiers, the v19.0 "Powered by" bar and plans: `references/licensing.md`.
 - **License key in snippets:** the snippets in this skill carry the key as a commented-out line (`// licenseKey: 'your-license-key'`), as the official docs do. Uncomment it and use your own key; without a key the grid shows a blocking screen.
 
 Always check `references/docs-map.md` (in this skill folder) for the full organized link directory
@@ -50,13 +50,24 @@ Guide: https://handsontable.com/docs/javascript-data-grid/docs-mcp-server/
 This skill folder also ships topic references with verified, copy-pasteable patterns — read the
 relevant one before writing code in its area:
 
+- `references/version-history.md` — breaking changes and new features of v17.0, v17.1, v18.0,
+  v18.1.x and v19.0. **Read it before any upgrade, migration, or "what changed" answer**, when
+  the user is on a version older than 19.0, and for the wrapper border or date, time and number
+  format details.
+- `references/licensing.md` — license kinds, plans, which keys block the grid, expiry, tiers, and the
+  Angular `NON_COMMERCIAL_LICENSE` constant. Read it for any license key or lock-screen question.
+- `references/installation.md` — vanilla JS (npm and CDN), Angular, and Vue 3 setup.
+- `references/formulas.md` — the Formulas plugin in depth: shared HyperFormula instances and
+  cross-sheet references, named expressions, formula change hooks, and the v19.0 FormulaBuilder
+  (formula bar, `hyperformula-ui`).
 - `references/custom-cells.md` — custom renderers, editors, validators, and full custom cell
   types (React component editors, `useHotEditor`, the v17+ factory API, conditional formatting).
-- `references/data-workflows.md` — saving to a backend, syncing grids, dependent dropdowns,
-  bulk validation with an error summary, CSV/Excel import, CSV/XLSX/PDF export, undo/redo UI.
+- `references/data-workflows.md` — saving to a backend, server-side data with the DataProvider
+  plugin, syncing grids, dependent dropdowns, bulk validation with an error summary, CSV/Excel
+  import, CSV/XLSX/PDF export, undo/redo UI.
 - `references/interaction-plugins.md` — custom context-menu items, programmatic Filters and
-  Search APIs, keyboard shortcuts, ColumnSummary, persisting column layout, and the
-  EmptyDataState / Loading / Dialog plugins.
+  Search APIs, keyboard shortcuts, ColumnSummary, persisting column layout, the
+  EmptyDataState / Loading / Dialog plugins, layout slots, and notifications.
 - `references/type-definitions.md` — the public TypeScript type surface (v17 and v18, with the v19.0
   changes to the change hooks tagged inline).
 
@@ -116,78 +127,12 @@ Key points:
 
 ---
 
-## Vanilla JS Quick Start
+## Other Frameworks and CDN
 
-### Install
-
-```bash
-npm install handsontable
-```
-
-### CDN (jsDelivr)
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/styles/handsontable.min.css" />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/styles/ht-theme-main.min.css" />
-```
-
-To pin a specific version, add `@19.0.0` after `handsontable` in the URL (e.g.,
-`handsontable@19.0.0/dist/handsontable.full.min.js`).
-
-### Minimal working example
-
-```js
-import Handsontable from 'handsontable';
-import 'handsontable/styles/handsontable.min.css';
-import 'handsontable/styles/ht-theme-main.min.css';
-
-const container = document.getElementById('grid');
-
-new Handsontable(container, {
-  data: [
-    ['', 'Tesla', 'Volvo', 'Toyota', 'Ford'],
-    ['2019', 10, 11, 12, 13],
-    ['2020', 20, 11, 14, 13],
-    ['2021', 30, 15, 12, 13],
-  ],
-  colHeaders: true,
-  rowHeaders: true,
-  height: 'auto',
-  themeName: 'ht-theme-main',
-  autoWrapRow: true,
-  autoWrapCol: true,
-  // licenseKey: 'your-license-key', // get a key at https://handsontable.com/pricing/
-});
-```
-
-Full JS docs: https://handsontable.com/docs/javascript-data-grid/installation/
-
----
-
-## Other Frameworks
-
-### Angular (v16–22)
-
-```bash
-npm install handsontable @handsontable/angular-wrapper
-```
-
-The Angular wrapper supports Angular 16–22 as of Handsontable DataGrid v18. If you're on an older Angular version, upgrade Angular first.
-
-Docs: https://handsontable.com/docs/angular-data-grid/installation/
-
-### Vue 3
-
-```bash
-npm install handsontable @handsontable/vue3
-```
-
-Docs: https://handsontable.com/docs/vue-data-grid/installation/
-
-All framework wrappers share the same version number as the core library and expose the same
-configuration options. The React examples in this skill translate directly — just use the
-framework's component syntax. Note: Vue 2 (`@handsontable/vue`) is deprecated — use Vue 3.
+Vanilla JS (npm or the jsDelivr CDN), Angular (`@handsontable/angular-wrapper`, Angular 16–22), and
+Vue 3 (`@handsontable/vue3`) setup is in `references/installation.md`. All framework wrappers share the
+core library's version number and expose the same configuration options, so the React examples in
+this skill translate directly. Vue 2 (`@handsontable/vue`) is deprecated — use Vue 3.
 
 ---
 
@@ -243,35 +188,8 @@ Then pass it as a prop:
 <HotTable theme={theme} /* ... */ />
 ```
 
-### CDN theme files
-
-```html
-<!-- Theme CSS (includes light and dark mode support) -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/styles/ht-theme-main.min.css" />
-```
-
-In v17, dark mode is controlled via `themeName` or the Theme API — there are no separate `-dark` or
-`-dark-auto` CSS files. Load the base theme CSS above and set the mode at runtime.
-
-### Wrapper border (v18+)
-
-v18 removed `--ht-wrapper-border-width` and `--ht-wrapper-border-color`, and renamed
-`--ht-wrapper-border-radius` to `--ht-border-radius`. The removed variables defaulted to `0px` and the base
-border color, so by default the table renders no wrapper border. Recreate one with a `box-shadow`:
-
-```css
-.ht-theme-main {
-  --ht-border-radius: 8px;        /* renamed from --ht-wrapper-border-radius */
-}
-
-/* Restore a visible wrapper border, if needed */
-.ht-theme-main .ht-root-wrapper {
-  box-shadow: 0 0 0 1px #a0aec0;  /* replaces --ht-wrapper-border-width / -color */
-}
-```
-
-A plain `border` on `.ht-grid-content` is not the equivalent — it does not follow `--ht-border-radius` and is
-applied inside the wrapper instead of around it.
+v18 renamed `--ht-wrapper-border-radius` to `--ht-border-radius` and removed the wrapper border width
+and color variables; how to restore a visible border is in `references/version-history.md` (v18.0).
 
 For CSS variable customization, the Theme Builder, Figma design system, and 200+ design tokens, see:
 - [Themes guide](https://handsontable.com/docs/react-data-grid/themes/)
@@ -313,20 +231,12 @@ Set via the `columns` array or `cells` function. Built-in types:
   `autocomplete`, `password`, `handsontable` (nested grid), `multiselect` (v17+),
   `intl-date` (v18+), `intl-time` (v18+), `intl-datetime` (v18.1+)
 
-> v18 **reimplemented** the `date` and `time` cell types natively — moment.js and Pikaday were
-> removed, but the `date` and `time` type names still work and are interchangeable with the new
-> `intl-date` / `intl-time` names (same implementation). In v18+, all four take object-based
-> format options (`Intl.DateTimeFormat` shape) and require ISO 8601 source data; the legacy
-> string `dateFormat`/`timeFormat` and `datePickerConfig` options are ignored with a console
-> warning, and `correctFormat` was removed. Date/time cells no longer auto-correct input —
-> normalize or correct entered values with `valueParser` and/or `valueSetter`.
-> `datePickerConfig` has no replacement; the editor is the browser native date input.
->
-> v18.1 adds **`intl-datetime`** for combined date-and-time values: ISO 8601 date-time
-> strings in source data, display via the `dateTimeFormat` option (an `Intl.DateTimeFormat`
-> options object — a `{ dateStyle, timeStyle }` shortcut or a custom shape), a native
-> date-time picker editor, and column sorting, filtering, and Excel export support.
-> Sorting and filtering operate on the underlying ISO values, not the displayed text.
+> **v18+ dates and times:** `date` and `time` were reimplemented natively (moment.js and Pikaday
+> removed) and are interchangeable with `intl-date` / `intl-time`. All four take `Intl.DateTimeFormat`
+> option objects and need ISO 8601 source data; string `dateFormat`/`timeFormat` and `datePickerConfig`
+> are ignored with a console warning, and `correctFormat` was removed (use `valueParser` /
+> `valueSetter`). v18.1 adds `intl-datetime` (ISO 8601 date-time data, `dateTimeFormat` option).
+> Details: `references/version-history.md`.
 >
 > `multiselect` (v17+) keeps an array in the source data: an array of values, or an array of
 > `{ key, value }` objects. A plain string cell value is shown as one item, not split at commas.
@@ -376,14 +286,9 @@ filters={true}              // enable column filters
 dropdownMenu={true}         // column header menu with filter UI
 ```
 
-> **v18.1 header-click change:** a column-header click sorts on mouse **up**, and only when the
-> click lands on the header label or its sort indicator — pressing elsewhere in the header cell
-> selects the column without sorting (which makes select-and-drag of a sorted column possible in
-> one gesture). `beforeColumnMove` / `afterColumnMove` no longer fire on a plain header click —
-> react to header clicks with `afterColumnSort` or `afterOnCellMouseUp` instead. Automated tests
-> that sorted by dispatching `mousedown` on the header cell must target the label
-> (`.colHeader.sortAction`) and dispatch `mousedown` + `mouseup` without moving the pointer; in
-> real-browser tests, click the label element — the center of the header cell no longer sorts.
+> v18.1+: a column-header click sorts on mouse **up**, and only on the header label or its sort
+> indicator. For the effect on `beforeColumnMove` / `afterColumnMove` and on automated tests, see
+> `references/version-history.md` (v18.1).
 
 ### Frozen rows/columns
 
@@ -420,8 +325,6 @@ import { HotTable, HotColumn } from '@handsontable/react-wrapper';
 
 Docs: https://handsontable.com/docs/react-data-grid/hot-column/
 
-> `@handsontable/react-wrapper@18.x` peer-requires `handsontable@^18`. On aligned versions, removing a `<HotColumn>` correctly removes the column — a v17-era phantom-column bug was fixed in 18.0 ([#12596](https://github.com/handsontable/handsontable/pull/12596)).
-
 ---
 
 ## HyperFormula Integration (Formulas Plugin)
@@ -435,15 +338,8 @@ AVERAGE, IF, VLOOKUP, etc.). This section covers using HyperFormula **inside** H
 npm install hyperformula
 ```
 
-> **v18 change:** HyperFormula is no longer bundled with Handsontable DataGrid — it must be installed
-> separately (verified in the `handsontable@18.0.0` npm package: `dependencies: {}`) and passed
-> to the Formulas plugin as shown below.
-
-### CDN
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/hyperformula/dist/hyperformula.full.min.js"></script>
-```
+> **v18+:** HyperFormula is no longer bundled with Handsontable DataGrid — install it separately and
+> pass it to the Formulas plugin as shown below. CDN script: `references/formulas.md`.
 
 ### Simple setup (auto-created instance)
 
@@ -463,103 +359,6 @@ import { HyperFormula } from 'hyperformula';
 />
 ```
 
-### External instance (for multi-sheet or shared engine)
-
-Create a HyperFormula instance with the `'internal-use-in-handsontable'` license key:
-
-```jsx
-import { HyperFormula } from 'hyperformula';
-
-const hfInstance = HyperFormula.buildEmpty({
-  licenseKey: 'internal-use-in-handsontable',
-});
-
-// Sheet 1
-<HotTable
-  data={data1}
-  formulas={{ engine: hfInstance, sheetName: 'Sheet1' }}
-  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
-/>
-
-// Sheet 2 — shares the same engine, enabling cross-sheet references
-<HotTable
-  data={data2}
-  formulas={{ engine: hfInstance, sheetName: 'Sheet2' }}
-  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
-/>
-```
-
-Cross-sheet formula example: `=SUM(Sheet1!A:A)`
-
-### Named expressions
-
-```jsx
-formulas={{
-  engine: HyperFormula,
-  namedExpressions: [
-    { name: 'TAX_RATE', expression: 0.21 },
-  ],
-}}
-```
-
-Use in cells: `=A1 * TAX_RATE`
-
-### Listening for formula changes
-
-```jsx
-<HotTable
-  formulas={{ engine: HyperFormula }}
-  afterFormulasValuesUpdate={(changes) => {
-    changes.forEach((c) => console.log(c.address, c.newValue));
-  }}
-/>
-```
-
-### Formula builder (v19.0+)
-
-The `FormulaBuilder` plugin adds a formula bar, an inline formula editor with colored references, reference
-picking, autocomplete, function help, and formula error indicators on top of the Formulas plugin. It needs
-the separate `hyperformula-ui` package and a Formulas plugin that has an engine. The docs name `hyperformula-ui`
-0.3.6 as the tested version, because the 0.x line can change its API in a minor version.
-
-```bash
-npm install hyperformula hyperformula-ui@0.3.6
-```
-
-```jsx
-import { HyperFormula } from 'hyperformula';
-import * as formulaBuilder from 'hyperformula-ui';
-
-<HotTable
-  columns={[{ editor: 'formula' }, { editor: 'formula' }]}
-  formulas={{ engine: HyperFormula }}
-  formulaBuilder={{ builder: formulaBuilder, showFormulaBar: true }}
-/>
-```
-
-- **`formulaBuilder` is an object, never `true`.** `builder` (the `hyperformula-ui` module namespace) is required.
-  `showFormulaBar` (default `false`), `popups` and `direction` (`'ltr'` or `'rtl'`) are optional. `true`, `{}`,
-  or an object without `builder` logs a warning and the plugin stays disabled. It also stays disabled when the
-  Formulas plugin is off or has no engine.
-- **The formula editor is opt-in per cell.** Set `editor: 'formula'` on the cells, columns, or grid that use it.
-  In the React wrapper the top-level `editor` prop is reserved for React component editors, so use
-  `hotEditor="formula"` for the whole grid, or `editor: 'formula'` per column in `columns`. While the plugin is
-  disabled, such cells stay editable but open a bare textarea.
-- **`popups` keys:** `showClose`; `suggestions` (`showKeyboardHelp`, `showNamedExpressions`, `showClose`,
-  `container`); `fnHelp` (`showClose`, `container`); `error` (`showClose`). They change what a popup shows,
-  add a close button, or dock the popup into an element. The docs describe no switch that turns a popup off, and
-  `autocomplete` or `functionHelp` are not options.
-- **Keys in the editor:** arrow keys move a reference cursor when a reference is valid at the caret (after `=`,
-  an operator, an argument separator, or an opening parenthesis); Shift + arrows extend it into a range;
-  Cmd/Ctrl + arrows jump to the edge of the data block; F2 switches point mode on or off; F4 cycles the
-  reference at the caret between `A1`, `$A$1`, `A$1`, and `$A1`; F6 moves the editor between the formula bar and
-  the cell. Clicking or dragging cells and headers also inserts references.
-- `registerAllModules()` and the full `handsontable` package register the plugin. With individual imports,
-  register `Formulas` and `FormulaBuilder` yourself.
-
-Guide: https://handsontable.com/docs/react-data-grid/formula-builder/
-API: https://handsontable.com/docs/react-data-grid/api/formula-builder/
-
 ### Known limitations
 
 - Formulas don't work with nested object data.
@@ -570,102 +369,23 @@ Full guide: https://handsontable.com/docs/react-data-grid/formula-calculation/
 HyperFormula functions list: https://hyperformula.handsontable.com/docs/guide/built-in-functions.html
 HyperFormula version compatibility table: https://handsontable.com/docs/react-data-grid/formula-calculation/#hyperformula-version-support
 
----
-
-## Server-side data with DataProvider (v17.1+, unchanged in v18)
-
-The **DataProvider plugin** (new in v17.1) wires the grid up to a remote data source so rows are fetched, sorted, and mutated server-side instead of held in memory. Use it for datasets too large to load up front, or when the source of truth lives in a backend.
-
-The `dataProvider` option is an object with five required keys: a row-id resolver, a paginated `fetchRows` callback, and three mutation callbacks. For a read-only grid, stub the mutation callbacks with `async () => {}` — they must still be present.
-
-```jsx
-<HotTable
-  colHeaders={['ID', 'Name', 'Email']}
-  pagination={{ pageSize: 25 }}
-  columnSorting={true}
-  emptyDataState={true}
-  height={360}
-  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
-  dataProvider={{
-    // Required: how to extract a stable id from each row
-    rowId: 'id',
-
-    // Required: paginated fetch. `sort` and `filters` are null when not active.
-    // Second arg carries an AbortSignal — pass it to fetch() so the plugin
-    // can cancel superseded requests when the user pages/sorts quickly.
-    async fetchRows({ page, pageSize, sort, filters }, { signal }) {
-      const params = new URLSearchParams({ page, pageSize });
-      if (sort) {
-        // sort = { prop: string, order: 'asc' | 'desc' }
-        params.set('sortBy', sort.prop);
-        params.set('order', sort.order);
-      }
-      if (filters) {
-        params.set('filters', JSON.stringify(filters));
-      }
-      const res = await fetch(`/api/users?${params}`, { signal });
-      const { rows, totalRows } = await res.json();
-      return { rows, totalRows };
-    },
-
-    // Required. Stub with async () => {} if your grid is read-only.
-    // The plugin auto-refetches the current page after each callback resolves.
-    // See the plugin API ref for the exact payload shapes.
-    onRowsCreate: async () => {},
-    onRowsUpdate: async () => {},
-    onRowsRemove: async () => {},
-  }}
-/>
-```
-
-### Loading and error UI
-
-The plugin fires three hooks you can wire up as `<HotTable>` props for loading indicators and error surfaces:
-
-- `beforeDataProviderFetch(params)` — fires before each fetch. `params.skipLoading` is set when the plugin wants to suppress your loading indicator (e.g., during a quick refetch).
-- `afterDataProviderFetch(result)` — fires after a successful fetch.
-- `afterDataProviderFetchError(error)` — fires when `fetchRows` throws or returns a rejected promise.
-
-### Companion options
-
-The plugin is built to pair with `pagination` (paginates server-side), `columnSorting` (single-column server-side sort), and `emptyDataState` (loading + empty state UI). Enable all three when you use DataProvider.
-
-### Authoritative references
-
-- Guide: https://handsontable.com/docs/react-data-grid/server-side-data-fetching/
-- Recipe (REST API): https://handsontable.com/docs/react-data-grid/recipes/data-management/load-data-rest-api/
-- Plugin API: https://handsontable.com/docs/react-data-grid/api/data-provider/
-
-## Layout & UI slots (v18+)
-
-v18 introduced a new layout system that renders plugin UI elements into orderable wrapper slots around the grid. The `layout` option lets you control the order of elements in the `top` and `bottom` slots — for example, deciding whether the pagination bar shows above or below the column summary.
-
-```jsx
-<HotTable
-  pagination={{ pageSize: 25 }}
-  columnSummary={/* ... */}
-  layout={{
-    // Elements you list are placed first in that order; anything else
-    // renders after them in the default weight order.
-    bottom: ['pagination', 'summary'],
-  }}
-  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
-/>
-```
-
-Notes (from the v18 docs):
-
-- `layout` accepts an object with optional `top` and `bottom` arrays of element key strings.
-- The grid itself and the overlays layer (modal/dialog surfaces) are **not** orderable through this option.
-- The license notification always renders last in the `bottom` slot regardless of your ordering.
-
-Full options reference: https://handsontable.com/docs/react-data-grid/api/options/#layout
+For a shared or external HyperFormula instance (multi-sheet, cross-sheet references; it needs the
+`'internal-use-in-handsontable'` license key), named
+expressions, `afterFormulasValuesUpdate`, and the v19.0 formula builder (`formulaBuilder` option,
+`hyperformula-ui` package), read `references/formulas.md` before writing code.
 
 ---
 
-## Notifications (v17.1+, unchanged in v18)
+## Server-side Data, Layout Slots, Notifications
 
-The **Notification plugin** (new in v17.1) shows non-blocking toast notifications anchored to the grid — useful for confirming saves, surfacing validation errors, or signaling background sync state. Enable with `notification: true` (singular) and trigger via `hot.getPlugin('notification').showMessage(...)`. See the plugin guide for placement, severity levels, and auto-dismiss timing: https://handsontable.com/docs/react-data-grid/notification/
+- **Server-side data (v17.1+):** the DataProvider plugin (`dataProvider` option) fetches, sorts, and
+  mutates rows on a backend instead of holding them in memory. Its five required keys, the `fetchRows`
+  callback, and the loading hooks are in `references/data-workflows.md`.
+- **Layout slots (v18+):** the `layout` option orders plugin UI (such as the pagination bar) and
+  elements you register in the `top` and `bottom` slots around the grid. See `references/interaction-plugins.md`.
+- **Notifications (v17.1+):** the Notification plugin (`notification: true`, singular) shows toast
+  messages, triggered with `hot.getPlugin('notification').showMessage(...)`. See
+  `references/interaction-plugins.md`.
 
 ---
 
@@ -795,8 +515,8 @@ user's `.env`), not `--key`, so it stays out of the command line and the transcr
 never prints the full key.
 
 `migrate-v19.mjs` finds code patterns only. Many 19.0 changes show at run time (undo and redo, editors,
-wrapper re-renders), so after it runs, also work through "v19.0 Breaking Changes" below and the migration
-guide. It does not check code in inline `<script>` elements of `.html` files (for example a CDN page), so
+wrapper re-renders), so after it runs, also work through the v19.0 section of `references/version-history.md` and the
+migration guide. It does not check code in inline `<script>` elements of `.html` files (for example a CDN page), so
 review those by hand. A `beforeInit` in settings is listed under Review, which does not set the exit code,
 but if it reads the grid it throws in 19.0 and the grid never finishes building. A project older than 18.x runs `migrate-v18.mjs` first. v19.0+ also ships its own runtime check,
 `validateSettings()` from `handsontable/settingsSchema`, which returns `{ valid, problems }` for a settings
@@ -804,20 +524,18 @@ object without applying it (guide: https://handsontable.com/docs/react-data-grid
 
 ## Common Pitfalls
 
-- **Missing or invalid `licenseKey` blocks the grid in v18.1+**: the grid is covered by a modal that cannot be closed (v18.0 showed only a notice below the grid). This typically bites environments where the notice used to be ignored — local dev, CI, end-to-end test suites, Storybook and demo builds. Pass a valid key to every instance in every environment: a trial key for evaluation, a commercial key, or the free license for non-commercial projects. In v19.0+ the `non-commercial-and-evaluation` key no longer counts as valid (v18.x accepts it). `licenseKey` is read once at initialization — passing a new one through `updateSettings()` does not re-evaluate it; recreate the instance instead (v19.0+: only the tiers a key names are read again from a key passed through `updateSettings()`; the license status and its notices still need a new instance). An expired commercial key or lapsed subscription never blocks (notice + console error, features keep working; only an expired **trial** blocks, once the key's grace period passes). v18.1 also detects expired keys again — in v18.0 that detection silently never ran — so expired-key notices reappear after upgrading.
-- **`NON_COMMERCIAL_LICENSE` (Angular) holds the removed key**: from v19.0 the `@handsontable/angular-wrapper` constant `NON_COMMERCIAL_LICENSE` is deprecated, because it holds the `non-commercial-and-evaluation` key, and it will be removed in v20.0. Pass your own key through `licenseKey` in `GridSettings`, or through the `license` field of `HOT_GLOBAL_CONFIG`.
+- **Missing or invalid `licenseKey` blocks the grid in v18.1+**: the grid is covered by a modal that cannot be closed (v18.0 showed only a notice below the grid). This typically bites environments where the notice used to be ignored — local dev, CI, end-to-end test suites, Storybook and demo builds. Pass a valid key to every instance in every environment: a trial key for evaluation, a commercial key, or the free license for non-commercial projects. In v19.0+ the `non-commercial-and-evaluation` key no longer counts as valid (v18.x accepts it). `licenseKey` is read once at initialization — recreate the instance to change its license status. Expiry rules and the deprecated Angular `NON_COMMERCIAL_LICENSE` constant: `references/licensing.md`.
 - **Not setting `height`**: always set it explicitly — `"auto"`, a pixel value, or a CSS string. Unsized grids historically collapsed or misbehaved; v18.1 fixed one such case (a grid with `width` but no `height` collapsing vertically), but an explicit height keeps sizing predictable across versions. In v19.0+ `height: 'auto'` no longer clips the grid: it grows to fit its rows and the page or the nearest scrolling ancestor scrolls it, so set a numeric `height` when the grid should scroll inside its own box.
 - **Not filtering `loadData` in `afterChange`**: The `afterChange` hook fires on initial data load with `source === 'loadData'`. Always check the source to avoid infinite loops when syncing changes back to state.
 - **Using the old wrapper packages**: v17 removed `@handsontable/react` and `@handsontable/angular`. Use `@handsontable/react-wrapper` and `@handsontable/angular-wrapper`.
 - **Using legacy CSS imports**: `handsontable.full.min.css` was removed in v17. Use `handsontable/styles/handsontable.min.css` plus a theme file.
 - **Formulas with nested object data**: HyperFormula formulas don't work when `data` is an array of nested objects — use flat objects or arrays of arrays.
 - **HTML in headers/menus/dialogs is not auto-sanitized in v18+**: DOMPurify was dropped from the bundle. If you render untrusted HTML in `colHeaders`, `rowHeaders`, context menus, dialogs, or select editors, pass a `sanitizer: (html) => …` function that returns the sanitized string (e.g., using your own DOMPurify install).
-- **Legacy date/time formatting options removed in v18**: the `date` and `time` cell types were **not** removed — they were reimplemented natively (moment.js and Pikaday are gone), and `intl-date` / `intl-time` are interchangeable names for the same implementations. All four use object-based format options (`Intl.DateTimeFormat` shape) and require ISO 8601 source data (`YYYY-MM-DD` for dates; 24-hour `HH:mm`, `HH:mm:ss`, or `HH:mm:ss.SSS` for times). The old string `dateFormat`/`timeFormat` and `datePickerConfig` options are ignored with a console warning; `correctFormat` was removed. The editor is now a native `<input type="date">` / `<input type="time">`. To restore the old `correctFormat` behavior (normalize/correct entered values), implement it via `valueParser` and/or `valueSetter`. There is no replacement for `datePickerConfig`.
-- **Legacy `numericFormat.pattern` / `numericFormat.culture` removed in v18**: numbro is no longer bundled. Use `Intl.NumberFormat` options on `numericFormat` (`style`, `currency`, `minimumFractionDigits`, …) together with a `locale` on the column config.
+- **Legacy date/time and number formats removed in v18**: `dateFormat` / `timeFormat` take `Intl.DateTimeFormat` option objects and require ISO 8601 source data (`YYYY-MM-DD` for dates; 24-hour `HH:mm`, `HH:mm:ss`, or `HH:mm:ss.SSS` for times). The old string formats and `datePickerConfig` are ignored with a console warning, and `correctFormat` was removed — normalize entered values with `valueParser` and/or `valueSetter`. The `date` and `time` cell types still exist, reimplemented natively. `numericFormat.pattern` / `numericFormat.culture` (numbro) are gone too: use `Intl.NumberFormat` options on `numericFormat` together with a `locale` on the column config.
 - **`handsontable/common` subpath is gone in v18**: import types from `handsontable` directly (e.g., `import type { GridSettings, CellChange } from 'handsontable';`).
 - **`hot.undo()` / `hot.redo()` core methods removed in v17.0**: use the UndoRedo plugin instead — `hot.getPlugin('undoRedo').undo()` / `.redo()`. (The v18.0 changelog re-lists this removal, but it shipped in v17.0.)
-- **PersistentState plugin removed in v17.0**: no drop-in replacement — persist column widths / row heights / your own state to `localStorage` manually if needed. Beware: in v18.0 the related `saveManualColumnWidths()` / `loadManualColumnWidths()` / `saveManualRowHeights()` / `loadManualRowHeights()` plugin methods exist again, but only as deprecated no-op stubs that log a warning. v19.0 removed the stubs, so calling them throws a `TypeError`.
-- **Custom CSS targeting the wrapper**: v18 introduced new wrapper elements (`.ht-grid-content`, `.ht-slot-top`, `.ht-slot-bottom`, `.ht-overlay`). Selectors like `.ht-root-wrapper > .ht-grid > .handsontable` will break — target `.ht-grid-content > .handsontable` instead. Also, the `--ht-wrapper-border-radius` CSS var was renamed to `--ht-border-radius`, and `--ht-wrapper-border-width` / `--ht-wrapper-border-color` were removed. Their defaults were `0px` and the base border color, so v18 renders **no wrapper border by default**. To restore a visible outline, put a `box-shadow` on `.ht-root-wrapper`, scoped to your theme class — `.ht-theme-main .ht-root-wrapper { box-shadow: 0 0 0 1px #a0aec0; }`. Do **not** reach for a plain `border` on `.ht-grid-content`: it ignores `--ht-border-radius` and sits inside the new wrapper DOM rather than around it.
+- **PersistentState plugin removed in v17.0**: no drop-in replacement — persist column widths, row heights, or your own state to `localStorage` yourself (see "Persist column layout" in `references/interaction-plugins.md`). `saveManualColumnWidths()` / `loadManualColumnWidths()` / `saveManualRowHeights()` / `loadManualRowHeights()` were deprecated no-op stubs in v18.0 and throw a `TypeError` in v19.0.
+- **Custom CSS targeting the wrapper**: v18 introduced new wrapper elements (`.ht-grid-content`, `.ht-slot-top`, `.ht-slot-bottom`, `.ht-overlay`). Selectors like `.ht-root-wrapper > .ht-grid > .handsontable` will break — target `.ht-grid-content > .handsontable` instead. v18 also renders **no wrapper border by default** (the wrapper border variables were renamed or removed); restore one with a `box-shadow` on `.ht-root-wrapper`, as shown in `references/version-history.md` (v18.0).
 
 ---
 
@@ -832,159 +550,18 @@ common. Point them to the relevant migration guide if they're upgrading.
 For the full organized directory of documentation links, read `references/docs-map.md` in this
 skill's folder.
 
-### v19.0 Breaking Changes (November 2026)
+**Before answering any upgrade, migration, or "what changed in vX" question — and whenever the user is
+on a version older than 19.0 — read `references/version-history.md`.** It has a selection of the
+breaking changes and new features of v17.0, v17.1, v18.0, v18.1.x, and v19.0, with the
+migration-guide links. For code, also run
+`migrate-v18.mjs` / `migrate-v19.mjs` (Helper Scripts above).
 
-A major release with a long migration guide. The first group stops a grid from working, so check it
-before you upgrade.
+What breaks in each release, in one line:
 
-**Blocks or breaks on upgrade:**
-
-- **The `non-commercial-and-evaluation` key is removed.** It, and its second form `ht68e-1f2b7-47158-70b05-0842f`, read as invalid, so a lock screen covers the grid (v18.1 and older still accept both). Get a trial key, the free license for non-commercial projects, or a commercial key before upgrading. The Angular `NON_COMMERCIAL_LICENSE` constant still compiles but holds the removed key; it is deprecated and 20.0 removes it. See Common Pitfalls.
-- **Higher minimum browser versions:** Chrome and Edge 130, Firefox 132, Safari 18.2 on macOS and iOS (18.1 ran on Chrome 110, Firefox 110, Safari 14.1). Apps that must support older browsers stay on 18.1.
-- **Entitlement license keys are checked more strictly.** Pass the whole key exactly as issued: the text and the bracketed block, with nothing after the block. Spaces and line breaks inside it are ignored.
-- **Removed deprecated APIs:** `saveManualColumnWidths()`, `loadManualColumnWidths()`, `saveManualRowHeights()`, `loadManualRowHeights()` and `Handsontable.helper.sanitize()` now throw `TypeError: ... is not a function`; the `columnHeaders` export option is ignored with a console warning (use `colHeaders`); the `Settings` type of `handsontable/plugins/exportFile` is now `ExportFileSettings`, and `DataProviderOptions` of `handsontable/plugins/dataProvider` is now `DataProviderFetchOptions`.
-- **`Loading` needs `Dialog`.** With modules registered one by one, `new Handsontable()` throws unless `registerPlugin(Dialog)` sits next to `registerPlugin(Loading)`. The full `handsontable` package and `registerAllModules()` register both.
-- **A `beforeInit` callback in the settings object now runs** (in 18.1 it never ran). The data is not loaded yet, so `countRows()` and `getData()` throw there. Move code that reads the grid to `afterInit`.
-
-**Behaves differently in every grid:**
-
-- **`height: 'auto'` no longer clips the grid.** The grid grows to fit its rows, the page or the nearest scrolling ancestor scrolls it, and off-screen rows stay virtualized. To keep an inner vertical scrollbar, set a numeric `height`, or place the grid in a parent with a fixed height and `overflow: auto`.
-- **`rowHeights` sets an exact row height** (it was a minimum). A row can be shorter than the default, and content that doesn't fit is clipped. To keep rows that grow with their content, rename the option to `minRowHeights` (no longer an alias of `rowHeights`) or enable `autoRowSize`.
-- **Array and function `colWidths`, `rowHeights` and `minRowHeights` use the physical index** (they used the visual one), so a size follows its column or row through a move, sort or filter. List sizes in data order and remove code that re-synced them.
-- **Undo and redo restore a recorded state** instead of running a reverse action. With `undo: false` nothing is recorded, so the plugin's `undo()` and `redo()` do nothing. Call `hot.getPlugin('undoRedo').clear()` after setup calls that should not be undoable.
-- **Confirming an editor without typing writes nothing**, and neither `beforeChange` nor `afterChange` fires. To detect an opened editor, use `afterBeginEditing`.
-- **The React and Angular wrappers pass only the settings that changed** to `updateSettings()`, so a re-render no longer resets a sort, a filter or the page. Reset state through the plugin, e.g. `hot.getPlugin('columnSorting').clearSort()`.
-- **A hook set to `null` is removed.** `updateSettings()` with a hook set to `null`, or a wrapper hook prop set to `null` / `undefined` or no longer passed (`afterChange={isTracking ? logChange : null}`), stops the callback. In 18.1 it kept running.
-- **`editor: false` is honored by typed and checkbox columns.** A column `type` no longer re-enables editing, and a `checkbox` cell renders disabled. To keep such a column editable, set `editor: true` on it, at the same configuration level as its `type`.
-- **List cell types:** `autocomplete`, `dropdown` and `handsontable` cells default `textEllipsis` to `true` (one line, set `false` to wrap), auto-sized columns of these types grow by the width of the arrow, and the editor lists of these types and of `multiselect` are positioned against the viewport, no longer clipped by the grid.
-- **An auto-sized column is no longer capped at the width of the grid.** Cap it in the `modifyColWidth` hook or set a column `width`.
-
-**Changed APIs:**
-
-- **`colToProp()` and `propToCol()` return `null`** for a column that does not exist (they returned the argument). Check the result before using it as an index; for `propToCol()` use `Number.isInteger()`.
-- **`afterChange` and `beforeChangeRender` pass `AppliedCellChange[]`.** The row of a change is `null` when the change waited for its validator and a filter or `trimRows` took the record out of the visual space meanwhile. Inside the hook, `hot.getPhysicalRowOfChange(change)` returns the physical row it was written to. In TypeScript, typed settings with a `CellChange[]` annotation on these hooks no longer compile; annotate with `AppliedCellChange`.
-- **`loadData()` drops a change that still waits for its validator** (the built-in `numeric` and `date` validators included). Call `loadData()` from `afterChange`, or use `updateData()`, which keeps the change.
-- **A custom editor's `setValue()` receives the cell value** (a number, an object, `null`), not a string. This reaches editors that extend `BaseEditor`, `editorFactory` editors, React `useHotEditor` / `EditorComponent` and Angular `HotCellEditorComponent`. Convert to a string yourself.
-- **A `dropdown` column with `strict: false` validates strictly on every path.** To accept values outside the list, use an `autocomplete` column with `strict: false`.
-- **`getCopyableData()` returns a string.** Read the stored value with `getDataAtCell()`.
-- **Icons are `<i class="ht-icon ht-icon-<name>">` elements**, not `::before` / `::after` pseudo-elements. Target `.ht-icon-<name>` in CSS and tests, or override the `--ht-icon-<name>` variable.
-- **`dataProvider`:** `updateSettings()` no longer empties or refetches a server-backed grid. Reload with `hot.getPlugin('dataProvider').fetchData()`.
-- **TypeScript:** more options and the `filters` object are type-checked, the Vue 3 wrapper type-checks its props, and React `HotColumn` no longer types hook props (pass hooks to `HotTable`).
-- **Wrappers** peer-require `handsontable@^19.0.0`; React 18+ and Angular 16–22 are unchanged.
-
-**Deprecated, removed in 20.0:** `spliceCol()` and `spliceRow()` (use `populateFromArray()` or `alter()`), writing past the last column of an object data source, the `sr-SP` language code (use `sr-Latn-RS`), the Formulas plugin's `registerShortcuts()` and `unregisterShortcuts()` (no-ops since 19.0; remove the calls, nothing replaces them), four `MergedCellsCollection` methods, `getStartMostColumnIndex()`, `getEndMostColumnIndex()`, `getTopMostRowIndex()` and `getBottomMostRowIndex()` (remove the calls; there is no replacement), the `iconsMap` theme helper (use `iconStyles()`), and the Angular `NON_COMMERCIAL_LICENSE` constant.
-
-**New in 19.0** (no migration needed): a built-in XLSX engine and the `ImportFile` plugin (see `references/data-workflows.md`), the `FormulaBuilder` plugin (see "Formula builder (v19.0+)" above), `SheetsBar`, `ViewState` and `AsyncValues` plugins, row selection checkboxes (`rowSelection`), row ids (`rowId`), `fixedColumnsEnd`, `autoLink`, `maxLength`, `emptyValue`, `renderMode`, and `validateSettings()` from `handsontable/settingsSchema`. Guides are listed in `references/docs-map.md`.
-
-This list is a selection. For anything not on it, read the migration guide: https://handsontable.com/docs/react-data-grid/migration-from-18.1-to-19.0/
-
-### v18.1.x changes (latest patch: 18.1.3, November 2026)
-
-A minor release: **no public API removals** (only leftover Pikaday styles were deleted), one
-behavior change that can block an unconfigured grid, and a large performance batch.
-
-- **License enforcement:** a missing or invalid `licenseKey` now **blocks the grid** with a modal
-  that cannot be closed (18.0 only showed a notice below the grid). An expired commercial key or
-  lapsed subscription never blocks (notice + console error only), but an expired **trial** blocks
-  once the key's grace period passes. Entitlement license keys are supported. 18.1 also detects
-  expired keys again — 18.0's detection silently never ran, so expired-key notices reappear after
-  upgrading. See Common Pitfalls.
-- **New `intl-datetime` cell type:** combined date-and-time values — ISO 8601 source data,
-  `dateTimeFormat` (`Intl.DateTimeFormat` options object), native date-time picker, and sorting /
-  filtering / Excel-export support. See Column types above.
-- **New selection interactions:** the `selectionHandles` option shows draggable handles at each
-  edge midpoint of a selected range for resizing the selection, and the `moveCells` option moves a
-  cell selection to a new location by dragging its border. New hooks that ship with them:
-  `afterOnSelectionEdgeMouseDown`, `afterOnSelectionHandleMouseDown`, `beforeMoveCells`,
-  `afterMoveCells`.
-- **NestedRows gained a public collapse/expand API and two bugfixes:** `collapseAll()`,
-  `expandAll()`, `collapseParent(row)`, `expandParent(row)`, `toggleParent(row)`,
-  `getCollapsedParents()`, `isParentCollapsed(row)`, `isParent(row)`, `getRowLevel(row)`,
-  `getRowParent(row)`, `countChildren(row)`, `expandToRow(row)`, `expandToLevel(level)`. These
-  methods take visual row indexes, except `getCollapsedParents()` / `expandToRow()`, which use
-  physical (a collapsed row has no visual index); the
-  `beforeRowCollapse` / `afterRowCollapse` / `beforeRowExpand` / `afterRowExpand` hooks also carry
-  physical row indexes. Two behavior fixes ship alongside: (1) `updateSettings()` no longer discards
-  collapsed-row state — it now survives, without re-firing the collapse/expand hooks for the
-  replay; (2) looking up the index/parent/level of a row object held from before a `loadData()`,
-  `updateData()`, `addChild()`, or a row move no longer throws — it returns `null` instead.
-- **Column-header click sorts on mouse up**, and only on the header label / sort indicator;
-  `beforeColumnMove` / `afterColumnMove` no longer fire on a plain header click (they previously
-  fired even though no column moved). See the Sorting & filtering note above.
-- **Single-pass rendering:** the grid now predicts scrollbar presence from cached row heights and
-  column widths instead of rendering, measuring, and re-rendering. MergeCells opts out
-  automatically. If custom code changes a cell's box after measurement (symptoms: a spurious or
-  missing scrollbar, or a viewport short by a row/column), return `false` from the new
-  `modifySinglePassLayout` hook to restore the previous measure-then-render path for that
-  instance — it is read on every layout pass, so it works through `updateSettings()` too.
-- **Performance batch across large datasets:** faster sorting, filtering, hiding, scrolling,
-  bulk alterations, and initial render; cell metadata for scrolled-away rows is released
-  (memory), and bulk operations no longer permanently cache settings for every visited cell.
-  New `getCellMetaTransient()` method reads effective cell configuration without caching it.
-- **Shadow DOM / Salesforce Lightning fixes:** inside Shadow DOM and sandboxed hosts, the cell
-  editor no longer closes when clicked, copy/paste works, focus is released when it leaves the
-  grid, outside clicks clear the selection, and internal z-index values no longer paint above the
-  host page UI.
-- **`preserveNumericLiteral`** option (numeric cells): keeps the exact typed value — trailing
-  decimal zeros and large-number precision survive the editor.
-- **Security hardening:** pasted HTML can no longer run scripts, and the `sanitizer` option is now
-  applied to surfaces that previously skipped it (a sanitizer that branches on its `source`
-  argument sees new values; the new `SanitizerContext` type lists them). The `loading` plugin's
-  `title` / `description` options now render as **text** — use `icon` for markup.
-- **Touch:** on devices reporting both touch and mouse (e.g. iPad), a double-tap opens the cell
-  editor; a single tap on a selected cell no longer opens it as in 18.0. Persian RTL support added.
-
-Migration guide: https://handsontable.com/docs/react-data-grid/migration-from-18.0-to-18.1/
-Release blog post: https://handsontable.com/blog/handsontable-18.1.0-shadow-dom-support-for-salesforce-and-web-components-a-faster-grid-and-a-new-demo-playground
-
-**18.1.2 patch (October 2026):** Changed entitlement license key validation to protect the human-readable text as well as the bracketed block (so the block alone, edited text, or text after the block makes a current key invalid, while a rewrapped, one-line, or `\n`-escaped key still works). Fixed entitlement license keys whose bracketed block was broken across lines (e.g. by an email client) being read as invalid and locking the grid.
-
-**18.1.3 patch (November 2026):** Fixed slow scrolling of grids with many custom borders ([#13908](https://github.com/handsontable/handsontable/pull/13908)).
-
-### v18.0 Breaking Changes (June 2026)
-
-- **TypeScript core.** Handsontable DataGrid's core is now written in TypeScript. Public types re-export from `handsontable` directly; the `handsontable/common` subpath was **removed**. TypeScript 5.1+ is required for consumers.
-- **HyperFormula unbundled.** `handsontable@18.0.0` ships with `dependencies: {}` — install `hyperformula` separately and pass it to the Formulas plugin.
-- **Date/time cell types reimplemented natively.** moment.js and Pikaday were removed, but the `date` and `time` type names remain and are interchangeable with the new `intl-date` / `intl-time` names (same implementation). Formats are `Intl.DateTimeFormat`-shaped option objects, source data must be ISO 8601, and the editor is a native date/time input. String `dateFormat`/`timeFormat` and `datePickerConfig` are ignored with a console warning; `correctFormat` is removed. Use `valueParser` / `valueSetter` for date/time value correction; `datePickerConfig` has no replacement.
-- **Legacy numeric formatting removed.** `numericFormat.pattern` and `numericFormat.culture` (numbro syntax) are gone. Use `Intl.NumberFormat` options + `locale`.
-- **DOMPurify dropped.** HTML in headers, menus, dialogs, and select editors is no longer auto-sanitized. Pass a `sanitizer: (html) => …` function if you render untrusted HTML.
-- **`saveManualColumnWidths()` / `loadManualColumnWidths()` / `saveManualRowHeights()` / `loadManualRowHeights()` are deprecated no-ops.** These ManualColumnResize / ManualRowResize methods lost their storage when the PersistentState plugin was removed in v17.0; in v18.0 they only log a deprecation warning (`load…` returns `[]`). Note: the v18.0 changelog also re-lists the PersistentState plugin and core `hot.undo()` / `hot.redo()` removals, but both actually shipped in v17.0 (see v17.0 Breaking Changes below).
-- **New layout system.** New `layout` option orders plugin UI elements in the `top` and `bottom` wrapper slots. New DOM elements (`.ht-slot-top`, `.ht-slot-bottom`, `.ht-overlay`, `.ht-grid-content`) — audit custom CSS.
-- **Theme tokens.** `--ht-wrapper-border-radius` renamed to `--ht-border-radius`; `--ht-wrapper-border-width` and `--ht-wrapper-border-color` removed (their defaults meant no wrapper border was drawn). Recreate a visible border with a `box-shadow` on `.ht-root-wrapper`.
-- **Angular support broadened.** Angular 16–22 (was 17–19 in v17.1).
-- **New options:** `hashRevealDelay` (password cells), `visibleWhen` (nested headers), `layout`.
-- **React/Vue wrapper fixes:** removing a `<HotColumn>` no longer leaves a phantom column ([#12596](https://github.com/handsontable/handsontable/pull/12596)); `height: '100%'` inside a fixed-height parent no longer hides the wrapped table ([#12445](https://github.com/handsontable/handsontable/pull/12445)). Both wrappers peer-require `handsontable@^18` — keep versions aligned.
-- **Performance:** ~50% memory reduction overall; on 100k × 100 grids, ~90% memory reduction and ~30× faster initial render, per the release blog.
-
-Migration guide: https://handsontable.com/docs/react-data-grid/migration-from-17.1-to-18.0/
-
-### v17.1 changes (May 2026)
-
-- **New plugins:** DataProvider (server-side row loading via `dataProvider` option), Notification (toast notifications).
-- **NestedHeaders rowspan:** column headers can now span multiple header rows.
-- **ExportFile:** XLSX export added; the `columnHeaders` option was renamed to `colHeaders` (see Common Pitfalls).
-- **Angular wrapper:** modernized for Angular 17–19; simpler setup, fewer deps.
-- **Touch:** long-press now opens the context menu on touch devices.
-- **TypeScript:** `dateFormat` option now accepts `Intl.DateTimeFormatOptions`.
-- No removals or deprecations in v17.1.
-
-### v17.0 Breaking Changes
-
-- Removed legacy wrapper packages (`@handsontable/react`, `@handsontable/angular`). Use
-  `@handsontable/react-wrapper` and `@handsontable/angular-wrapper`.
-- Removed legacy CSS (`handsontable.full.min.css`). Use `handsontable/styles/` imports.
-- Removed core-js from dependencies.
-- Removed the PersistentState plugin, its `persistentState` option, and the `persistentStateSave` /
-  `persistentStateLoad` / `persistentStateReset` hooks. The `saveManualColumnWidths` /
-  `loadManualColumnWidths` / `saveManualRowHeights` / `loadManualRowHeights` plugin methods also
-  stopped existing at runtime (v18.0 reintroduced them as deprecated no-op stubs).
-- Removed the core `hot.undo()` / `hot.redo()` / `hot.clearUndo()` / `hot.isUndoAvailable()` /
-  `hot.isRedoAvailable()` methods and the `hot.undoRedo` property. Use the UndoRedo plugin:
-  `hot.getPlugin('undoRedo').undo()` / `.redo()`.
-- Deprecated bundled HyperFormula (will require separate install in v18).
-- Deprecated numbro.js, Pikaday, moment.js, DOMPurify — use native alternatives.
-
-v17.0 migration guide: https://handsontable.com/docs/react-data-grid/migration-from-16.2-to-17.0/
+- **v19.0 (November 2026):** the `non-commercial-and-evaluation` key is removed; higher minimum browser versions; with modules registered one by one, `Loading` needs `registerPlugin(Dialog)`; `rowHeights` sets an exact height (rows that grow with content need `minRowHeights` or `autoRowSize`); `saveManualColumnWidths()` and its siblings throw a `TypeError`; a `beforeInit` callback in settings now runs, before the data loads; `height: 'auto'` no longer clips the grid; undo and redo restore a recorded state; the React and Angular wrappers pass only changed settings; `afterChange` passes `AppliedCellChange[]`; a custom editor's `setValue()` receives the cell value, not a string.
+- **v18.1 (minor):** a missing or invalid license key blocks the grid; a header click sorts on mouse up, only on the label or its sort indicator.
+- **v18.0 (June 2026):** TypeScript core and `handsontable/common` removed; HyperFormula unbundled; date/time and numeric formats use `Intl` options; DOMPurify dropped; new layout slots and wrapper DOM; wrapper border variables renamed or removed.
+- **v17.0:** `@handsontable/react` and `@handsontable/angular` removed; `handsontable.full.min.css` removed; PersistentState and the core `hot.undo()` / `hot.redo()` methods removed.
 
 ---
 
@@ -1526,6 +1103,74 @@ Both take the new dataset as their only argument — `hot.loadData(newDataset)` 
   incompatible with it — use `columnSorting` only.
 
 Docs: https://handsontable.com/docs/react-data-grid/binding-to-data/ · https://handsontable.com/docs/react-data-grid/recipes/data-management/load-data-rest-api/
+
+## Server-side data with DataProvider (v17.1+, unchanged in v18)
+
+The **DataProvider plugin** (new in v17.1) wires the grid up to a remote data source so rows are fetched, sorted, and mutated server-side instead of held in memory. Use it for datasets too large to load up front, or when the source of truth lives in a backend.
+
+The `dataProvider` option is an object with five required keys: a row-id resolver, a paginated `fetchRows` callback, and three mutation callbacks. For a read-only grid, stub the mutation callbacks with `async () => {}` — they must still be present.
+
+```jsx
+<HotTable
+  colHeaders={['ID', 'Name', 'Email']}
+  pagination={{ pageSize: 25 }}
+  columnSorting={true}
+  emptyDataState={true}
+  height={360}
+  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
+  dataProvider={{
+    // Required: how to extract a stable id from each row
+    rowId: 'id',
+
+    // Required: paginated fetch. `sort` and `filters` are null when not active.
+    // Second arg carries an AbortSignal — pass it to fetch() so the plugin
+    // can cancel superseded requests when the user pages/sorts quickly.
+    async fetchRows({ page, pageSize, sort, filters }, { signal }) {
+      const params = new URLSearchParams({ page, pageSize });
+      if (sort) {
+        // sort = { prop: string, order: 'asc' | 'desc' }
+        params.set('sortBy', sort.prop);
+        params.set('order', sort.order);
+      }
+      if (filters) {
+        params.set('filters', JSON.stringify(filters));
+      }
+      const res = await fetch(`/api/users?${params}`, { signal });
+      const { rows, totalRows } = await res.json();
+      return { rows, totalRows };
+    },
+
+    // Required. Stub with async () => {} if your grid is read-only.
+    // The plugin auto-refetches the current page after each callback resolves.
+    // See the plugin API ref for the exact payload shapes.
+    onRowsCreate: async () => {},
+    onRowsUpdate: async () => {},
+    onRowsRemove: async () => {},
+  }}
+/>
+```
+
+**v19.0+:** `updateSettings()` no longer empties or refetches a server-backed grid; reload with
+`hot.getPlugin('dataProvider').fetchData()`. The `DataProviderOptions` type of
+`handsontable/plugins/dataProvider` is now `DataProviderFetchOptions`.
+
+### Loading and error UI
+
+The plugin fires three hooks you can wire up as `<HotTable>` props for loading indicators and error surfaces:
+
+- `beforeDataProviderFetch(params)` — fires before each fetch. `params.skipLoading` is set when the plugin wants to suppress your loading indicator (e.g., during a quick refetch).
+- `afterDataProviderFetch(result)` — fires after a successful fetch.
+- `afterDataProviderFetchError(error)` — fires when `fetchRows` throws or returns a rejected promise.
+
+### Companion options
+
+The plugin is built to pair with `pagination` (paginates server-side), `columnSorting` (single-column server-side sort), and `emptyDataState` (loading + empty state UI). Enable all three when you use DataProvider.
+
+### Authoritative references
+
+- Guide: https://handsontable.com/docs/react-data-grid/server-side-data-fetching/
+- Recipe (REST API): https://handsontable.com/docs/react-data-grid/recipes/data-management/load-data-rest-api/
+- Plugin API: https://handsontable.com/docs/react-data-grid/api/data-provider/
 
 ## Syncing grids / programmatic writes
 
@@ -2139,6 +1784,246 @@ Pin versions by adding `@18.0` after the package name (e.g., `handsontable@18.0`
 
 ---
 
+## skills/handsontable/references/formulas.md
+
+# Formulas (HyperFormula in the Formulas Plugin)
+
+HyperFormula powers Handsontable DataGrid's Formulas plugin, providing 400+ spreadsheet functions (SUM,
+AVERAGE, IF, VLOOKUP, etc.). This file covers using HyperFormula **inside** Handsontable DataGrid only.
+
+## Install
+
+```bash
+npm install hyperformula
+```
+
+> **v18 change:** HyperFormula is no longer bundled with Handsontable DataGrid — it must be installed
+> separately (verified in the `handsontable@18.0.0` npm package: `dependencies: {}`) and passed
+> to the Formulas plugin as shown below.
+
+## CDN
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/hyperformula/dist/hyperformula.full.min.js"></script>
+```
+
+## Simple setup (auto-created instance)
+
+Pass the `HyperFormula` class directly — Handsontable DataGrid creates an instance automatically:
+
+```jsx
+import { HyperFormula } from 'hyperformula';
+
+<HotTable
+  data={[
+    ['10', '20', '=SUM(A1:B1)'],
+    ['30', '40', '=SUM(A2:B2)'],
+  ]}
+  formulas={{ engine: HyperFormula }}
+  colHeaders={true}
+  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
+/>
+```
+
+## External instance (for multi-sheet or shared engine)
+
+Create a HyperFormula instance with the `'internal-use-in-handsontable'` license key:
+
+```jsx
+import { HyperFormula } from 'hyperformula';
+
+const hfInstance = HyperFormula.buildEmpty({
+  licenseKey: 'internal-use-in-handsontable',
+});
+
+// Sheet 1
+<HotTable
+  data={data1}
+  formulas={{ engine: hfInstance, sheetName: 'Sheet1' }}
+  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
+/>
+
+// Sheet 2 — shares the same engine, enabling cross-sheet references
+<HotTable
+  data={data2}
+  formulas={{ engine: hfInstance, sheetName: 'Sheet2' }}
+  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
+/>
+```
+
+Cross-sheet formula example: `=SUM(Sheet1!A:A)`
+
+## Named expressions
+
+```jsx
+formulas={{
+  engine: HyperFormula,
+  namedExpressions: [
+    { name: 'TAX_RATE', expression: 0.21 },
+  ],
+}}
+```
+
+Use in cells: `=A1 * TAX_RATE`
+
+## Listening for formula changes
+
+```jsx
+<HotTable
+  formulas={{ engine: HyperFormula }}
+  afterFormulasValuesUpdate={(changes) => {
+    changes.forEach((c) => console.log(c.address, c.newValue));
+  }}
+/>
+```
+
+## Formula builder (v19.0+)
+
+The `FormulaBuilder` plugin adds a formula bar, an inline formula editor with colored references, reference
+picking, autocomplete, function help, and formula error indicators on top of the Formulas plugin. It needs
+the separate `hyperformula-ui` package and a Formulas plugin that has an engine. The docs name `hyperformula-ui`
+0.3.6 as the tested version, because the 0.x line can change its API in a minor version.
+
+```bash
+npm install hyperformula hyperformula-ui@0.3.6
+```
+
+```jsx
+import { HyperFormula } from 'hyperformula';
+import * as formulaBuilder from 'hyperformula-ui';
+
+<HotTable
+  columns={[{ editor: 'formula' }, { editor: 'formula' }]}
+  formulas={{ engine: HyperFormula }}
+  formulaBuilder={{ builder: formulaBuilder, showFormulaBar: true }}
+/>
+```
+
+- **`formulaBuilder` is an object, never `true`.** `builder` (the `hyperformula-ui` module namespace) is required.
+  `showFormulaBar` (default `false`), `popups` and `direction` (`'ltr'` or `'rtl'`) are optional. `true`, `{}`,
+  or an object without `builder` logs a warning and the plugin stays disabled. It also stays disabled when the
+  Formulas plugin is off or has no engine.
+- **The formula editor is opt-in per cell.** Set `editor: 'formula'` on the cells, columns, or grid that use it.
+  In the React wrapper the top-level `editor` prop is reserved for React component editors, so use
+  `hotEditor="formula"` for the whole grid, or `editor: 'formula'` per column in `columns`. While the plugin is
+  disabled, such cells stay editable but open a bare textarea.
+- **`popups` keys:** `showClose`; `suggestions` (`showKeyboardHelp`, `showNamedExpressions`, `showClose`,
+  `container`); `fnHelp` (`showClose`, `container`); `error` (`showClose`). They change what a popup shows,
+  add a close button, or dock the popup into an element. The docs describe no switch that turns a popup off, and
+  `autocomplete` or `functionHelp` are not options.
+- **Keys in the editor:** arrow keys move a reference cursor when a reference is valid at the caret (after `=`,
+  an operator, an argument separator, or an opening parenthesis); Shift + arrows extend it into a range;
+  Cmd/Ctrl + arrows jump to the edge of the data block; F2 switches point mode on or off; F4 cycles the
+  reference at the caret between `A1`, `$A$1`, `A$1`, and `$A1`; F6 moves the editor between the formula bar and
+  the cell. Clicking or dragging cells and headers also inserts references.
+- `registerAllModules()` and the full `handsontable` package register the plugin. With individual imports,
+  register `Formulas` and `FormulaBuilder` yourself.
+
+Guide: https://handsontable.com/docs/react-data-grid/formula-builder/
+API: https://handsontable.com/docs/react-data-grid/api/formula-builder/
+
+## Known limitations
+
+- Formulas don't work with nested object data.
+- Moving rows/columns with formulas requires the ManualRowMove / ManualColumnMove plugins (not IndexMapper).
+- `getSourceData()` operates on physical indexes; formulas use visual indexes.
+
+Full guide: https://handsontable.com/docs/react-data-grid/formula-calculation/
+HyperFormula functions list: https://hyperformula.handsontable.com/docs/guide/built-in-functions.html
+HyperFormula version compatibility table: https://handsontable.com/docs/react-data-grid/formula-calculation/#hyperformula-version-support
+
+---
+
+## skills/handsontable/references/installation.md
+
+# Installation: Vanilla JS, CDN, Angular, Vue 3
+
+React setup is the React Quick Start in `SKILL.md`. This file covers the other ways to install
+Handsontable DataGrid.
+
+## Vanilla JS Quick Start
+
+### Install
+
+```bash
+npm install handsontable
+```
+
+### CDN (jsDelivr)
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/styles/handsontable.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/styles/ht-theme-main.min.css" />
+```
+
+To pin a specific version, add `@19.0.0` after `handsontable` in the URL (e.g.,
+`handsontable@19.0.0/dist/handsontable.full.min.js`).
+
+### CDN theme files
+
+```html
+<!-- Theme CSS (includes light and dark mode support) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/styles/ht-theme-main.min.css" />
+```
+
+In v17, dark mode is controlled via `themeName` or the Theme API — there are no separate `-dark` or
+`-dark-auto` CSS files. Load the base theme CSS above and set the mode at runtime.
+
+### Minimal working example
+
+```js
+import Handsontable from 'handsontable';
+import 'handsontable/styles/handsontable.min.css';
+import 'handsontable/styles/ht-theme-main.min.css';
+
+const container = document.getElementById('grid');
+
+new Handsontable(container, {
+  data: [
+    ['', 'Tesla', 'Volvo', 'Toyota', 'Ford'],
+    ['2019', 10, 11, 12, 13],
+    ['2020', 20, 11, 14, 13],
+    ['2021', 30, 15, 12, 13],
+  ],
+  colHeaders: true,
+  rowHeaders: true,
+  height: 'auto',
+  themeName: 'ht-theme-main',
+  autoWrapRow: true,
+  autoWrapCol: true,
+  // licenseKey: 'your-license-key', // get a key at https://handsontable.com/pricing/
+});
+```
+
+Full JS docs: https://handsontable.com/docs/javascript-data-grid/installation/
+
+## Other Frameworks
+
+### Angular (v16–22)
+
+```bash
+npm install handsontable @handsontable/angular-wrapper
+```
+
+The Angular wrapper supports Angular 16–22 as of Handsontable DataGrid v18. If you're on an older Angular version, upgrade Angular first.
+
+Docs: https://handsontable.com/docs/angular-data-grid/installation/
+
+### Vue 3
+
+```bash
+npm install handsontable @handsontable/vue3
+```
+
+Docs: https://handsontable.com/docs/vue-data-grid/installation/
+
+All framework wrappers share the same version number as the core library and expose the same
+configuration options. The React examples in this skill translate directly — just use the
+framework's component syntax. Note: Vue 2 (`@handsontable/vue`) is deprecated — use Vue 3.
+
+---
+
 ## skills/handsontable/references/interaction-plugins.md
 
 # Interaction & Plugin APIs (Menus, Filters, Search, Shortcuts, UI States)
@@ -2514,6 +2399,41 @@ dialogPlugin.showConfirm(
 
 Docs: https://handsontable.com/docs/react-data-grid/dialog/
 
+## Layout & UI slots (v18+)
+
+v18 introduced a new layout system that renders plugin UI elements into orderable wrapper slots around the grid. The `layout` option orders the elements in the `top` and `bottom` slots. The built-in keys are `'pagination'` (bottom slot) and, in v19.0, `'sheetsBar'` (bottom slot by default) and `'formulaBuilder'` (top slot, the formula bar shown with `showFormulaBar: true`). No built-in plugin registers a `'summary'` key, and a listed key that nothing registered is ignored. To order your own UI around the built-in elements, register an element on the layout manager under a key you choose, then list that key in `layout`:
+
+```js
+const hot = new Handsontable(container, {
+  data,
+  pagination: true,
+  layout: {
+    // Keys you list come first, in that order; any other element follows by its default weight.
+    bottom: ['summary', 'pagination'],
+  },
+  // licenseKey: 'your-license-key', // get a key at https://handsontable.com/pricing/
+});
+
+// 'summary' is a custom key: it exists only because this element is registered under it.
+const summary = document.createElement('div');
+summary.textContent = '3 items in stock';
+hot.getLayoutManager().register('summary', summary, { side: 'bottom', weight: 100 });
+```
+
+In React, call `register()` on the instance from the ref (`hotRef.current?.hotInstance`, see "Accessing the Instance (Ref)" in `SKILL.md`). `hot.getLayoutManager().unregister('summary', 'bottom')` removes the element, and `updateSettings({ layout })` changes the order later.
+
+Notes (from the v18 docs):
+
+- `layout` accepts an object with optional `top` and `bottom` arrays of element key strings.
+- The grid itself and the overlays layer (modal/dialog surfaces) are **not** orderable through this option.
+- The license notification always renders last in the `bottom` slot regardless of your ordering.
+
+Full options reference: https://handsontable.com/docs/react-data-grid/api/options/#layout
+
+## Notifications (v17.1+, unchanged in v18)
+
+The **Notification plugin** (new in v17.1) shows non-blocking toast notifications anchored to the grid — useful for confirming saves, surfacing validation errors, or signaling background sync state. Enable with `notification: true` (singular) and trigger via `hot.getPlugin('notification').showMessage(...)`. See the plugin guide for placement, severity levels, and auto-dismiss timing: https://handsontable.com/docs/react-data-grid/notification/
+
 ## Module registration (tree-shaking)
 
 Import the base module from `handsontable/base` (not `handsontable`, which is the full distribution), then register only what you use:
@@ -2555,6 +2475,43 @@ Docs: https://handsontable.com/docs/react-data-grid/modules/
 - **`afterChange` feedback loops**: writing cells from inside `afterChange` (summary rows) re-triggers the hook. Pass a custom `source` to `setDataAtRowProp()` and bail out when you see it.
 - **`getData()` after filtering** returns only rows that pass the filters — filtering removes non-matching rows from the data map rather than hiding them. Use `getSourceData()` for the full dataset.
 - **Overriding `type` in the `cells` callback doesn't clear inherited props**: a summary cell set to `type: 'text'` over a numeric column keeps the column's numeric validator unless you also set `validator: undefined`.
+
+---
+
+## skills/handsontable/references/licensing.md
+
+# Licensing and the License Key
+
+How Handsontable DataGrid is licensed, which keys block the grid, and where the key goes.
+
+## License kinds and plans
+
+- A free trial for evaluation, paid for commercial use, and a free license that qualifying non-commercial projects (such as teaching or academic research) apply for through Handsontable sales.
+- Per-developer annual license, offline validation (no server connection). Validation stays offline for every key kind.
+- Entitlement license keys are also supported (v18.1+). **v19.0+:** an entitlement key can name a tier. There is one tier, Professional, and it includes every feature; a key that names no tier, as every key issued before 19.0, also turns on every feature.
+- Plans on the [pricing page](https://handsontable.com/pricing): Trial (free, 45 days) and Enterprise (commercial). The price depends on the number of end users, so ask Sales for a quote.
+
+## What blocks the grid
+
+- **v18.1+: a missing or invalid `licenseKey` blocks the grid** with a modal that cannot be closed (v18.0 showed only a notice below the grid). This typically bites environments where the notice used to be ignored — local dev, CI, end-to-end test suites, Storybook and demo builds. Pass a valid key to every instance in every environment: a trial key for evaluation, a commercial key, or the free license for non-commercial projects.
+- **v19.0+: the `non-commercial-and-evaluation` key is removed and counts as an invalid key.** It, and its second form `ht68e-1f2b7-47158-70b05-0842f`, read as invalid, so a lock screen covers the grid; v18.x and earlier still accept both.
+- An expired commercial key (perpetual past its maintenance date, or a lapsed subscription) never blocks — a notice appears below the grid and in the console while every feature keeps working. v18.1 also detects expired keys again — in v18.0 that detection silently never ran — so expired-key notices reappear after upgrading.
+- A **trial** key is different: after its expiration date a message appears, and once the grace period stored in the key also passes, a blocking screen replaces the grid.
+- **v19.0+:** a key whose license terms ask for it shows a "Powered by Handsontable DataGrid" bar below the grid, and no option turns it off; a trial key follows the same rule.
+- **v19.0+: entitlement license keys are checked more strictly.** Pass the whole key exactly as issued: the text and the bracketed block, with nothing after the block. Spaces and line breaks inside it are ignored.
+
+## Passing the key
+
+- **License key in snippets:** the snippets in this skill carry the key as a commented-out line (`// licenseKey: 'your-license-key'`), as the official docs do. Uncomment it and use your own key; without a key the grid shows a blocking screen.
+- **`licenseKey` is read once at initialization** — passing a new one through `updateSettings()` does not re-evaluate it; recreate the instance instead (v19.0+: only the tiers a key names are read again from a key passed through `updateSettings()`; the license status and its notices still need a new instance).
+- **`NON_COMMERCIAL_LICENSE` (Angular) holds the removed key**: from v19.0 the `@handsontable/angular-wrapper` constant `NON_COMMERCIAL_LICENSE` is deprecated, because it holds the `non-commercial-and-evaluation` key, and it will be removed in v20.0. Pass your own key through `licenseKey` in `GridSettings`, or through the `license` field of `HOT_GLOBAL_CONFIG`.
+
+## Checking a key
+
+Run `license-doctor.mjs` (Helper Scripts in `SKILL.md`) to see the state the installed version assigns
+to a key and whether it blocks the grid.
+
+Release-by-release license changes (18.1, 18.1.2, 19.0) are in `references/version-history.md`.
 
 ---
 
@@ -2963,3 +2920,210 @@ accurate for that version):
 - v18 TypeScript source (types generated from here): https://github.com/handsontable/handsontable/blob/develop/handsontable/src/core/settings.ts
 
 Or locally: `node_modules/handsontable/*.d.ts` in any project with Handsontable DataGrid installed.
+
+---
+
+## skills/handsontable/references/version-history.md
+
+# Version History (v17.0 – v19.0)
+
+Breaking changes, behavior changes, and new features for each Handsontable DataGrid release, newest
+first. The lists are a selection: for anything not on
+them, read the migration guide where one is linked. Docs for one version live under
+`/docs/<version>/react-data-grid/` (for example `/docs/17.0/react-data-grid/`).
+
+For code changes, also run the codemods described under Helper Scripts in `SKILL.md`:
+`migrate-v18.mjs` for an upgrade to 18.x, then `migrate-v19.mjs` for 18.1 to 19.0.
+
+## v19.0 Breaking Changes (November 2026)
+
+A major release with a long migration guide. The first group stops a grid from working, so check it
+before you upgrade.
+
+**Blocks or breaks on upgrade:**
+
+- **The `non-commercial-and-evaluation` key is removed.** It, and its second form `ht68e-1f2b7-47158-70b05-0842f`, read as invalid, so a lock screen covers the grid (v18.1 and older still accept both). Get a trial key, the free license for non-commercial projects, or a commercial key before upgrading. The Angular `NON_COMMERCIAL_LICENSE` constant still compiles but holds the removed key; it is deprecated and 20.0 removes it. See `references/licensing.md`.
+- **Higher minimum browser versions:** Chrome and Edge 130, Firefox 132, Safari 18.2 on macOS and iOS (18.1 ran on Chrome 110, Firefox 110, Safari 14.1). Apps that must support older browsers stay on 18.1.
+- **Entitlement license keys are checked more strictly.** Pass the whole key exactly as issued: the text and the bracketed block, with nothing after the block. Spaces and line breaks inside it are ignored.
+- **Removed deprecated APIs:** `saveManualColumnWidths()`, `loadManualColumnWidths()`, `saveManualRowHeights()`, `loadManualRowHeights()` and `Handsontable.helper.sanitize()` now throw `TypeError: ... is not a function`; the `columnHeaders` export option is ignored with a console warning (use `colHeaders`); the `Settings` type of `handsontable/plugins/exportFile` is now `ExportFileSettings`, and `DataProviderOptions` of `handsontable/plugins/dataProvider` is now `DataProviderFetchOptions`.
+- **`Loading` needs `Dialog`.** With modules registered one by one, `new Handsontable()` throws unless `registerPlugin(Dialog)` sits next to `registerPlugin(Loading)`. The full `handsontable` package and `registerAllModules()` register both.
+- **A `beforeInit` callback in the settings object now runs** (in 18.1 it never ran). The data is not loaded yet, so `countRows()` and `getData()` throw there. Move code that reads the grid to `afterInit`.
+
+**Behaves differently in every grid:**
+
+- **`height: 'auto'` no longer clips the grid.** The grid grows to fit its rows, the page or the nearest scrolling ancestor scrolls it, and off-screen rows stay virtualized. To keep an inner vertical scrollbar, set a numeric `height`, or place the grid in a parent with a fixed height and `overflow: auto`.
+- **`rowHeights` sets an exact row height** (it was a minimum). A row can be shorter than the default, and content that doesn't fit is clipped. To keep rows that grow with their content, rename the option to `minRowHeights` (no longer an alias of `rowHeights`) or enable `autoRowSize`.
+- **Array and function `colWidths`, `rowHeights` and `minRowHeights` use the physical index** (they used the visual one), so a size follows its column or row through a move, sort or filter. List sizes in data order and remove code that re-synced them.
+- **Undo and redo restore a recorded state** instead of running a reverse action. With `undo: false` nothing is recorded, so the plugin's `undo()` and `redo()` do nothing. Call `hot.getPlugin('undoRedo').clear()` after setup calls that should not be undoable.
+- **Confirming an editor without typing writes nothing**, and neither `beforeChange` nor `afterChange` fires. To detect an opened editor, use `afterBeginEditing`.
+- **The React and Angular wrappers pass only the settings that changed** to `updateSettings()`, so a re-render no longer resets a sort, a filter or the page. Reset state through the plugin, e.g. `hot.getPlugin('columnSorting').clearSort()`.
+- **A hook set to `null` is removed.** `updateSettings()` with a hook set to `null`, or a wrapper hook prop set to `null` / `undefined` or no longer passed (`afterChange={isTracking ? logChange : null}`), stops the callback. In 18.1 it kept running.
+- **`editor: false` is honored by typed and checkbox columns.** A column `type` no longer re-enables editing, and a `checkbox` cell renders disabled. To keep such a column editable, set `editor: true` on it, at the same configuration level as its `type`.
+- **List cell types:** `autocomplete`, `dropdown` and `handsontable` cells default `textEllipsis` to `true` (one line, set `false` to wrap), auto-sized columns of these types grow by the width of the arrow, and the editor lists of these types and of `multiselect` are positioned against the viewport, no longer clipped by the grid.
+- **An auto-sized column is no longer capped at the width of the grid.** Cap it in the `modifyColWidth` hook or set a column `width`.
+
+**Changed APIs:**
+
+- **`colToProp()` and `propToCol()` return `null`** for a column that does not exist (they returned the argument). Check the result before using it as an index; for `propToCol()` use `Number.isInteger()`.
+- **`afterChange` and `beforeChangeRender` pass `AppliedCellChange[]`.** The row of a change is `null` when the change waited for its validator and a filter or `trimRows` took the record out of the visual space meanwhile. Inside the hook, `hot.getPhysicalRowOfChange(change)` returns the physical row it was written to. In TypeScript, typed settings with a `CellChange[]` annotation on these hooks no longer compile; annotate with `AppliedCellChange`.
+- **`loadData()` drops a change that still waits for its validator** (the built-in `numeric` and `date` validators included). Call `loadData()` from `afterChange`, or use `updateData()`, which keeps the change.
+- **A custom editor's `setValue()` receives the cell value** (a number, an object, `null`), not a string. This reaches editors that extend `BaseEditor`, `editorFactory` editors, React `useHotEditor` / `EditorComponent` and Angular `HotCellEditorComponent`. Convert to a string yourself.
+- **A `dropdown` column with `strict: false` validates strictly on every path.** To accept values outside the list, use an `autocomplete` column with `strict: false`.
+- **`getCopyableData()` returns a string.** Read the stored value with `getDataAtCell()`.
+- **Icons are `<i class="ht-icon ht-icon-<name>">` elements**, not `::before` / `::after` pseudo-elements. Target `.ht-icon-<name>` in CSS and tests, or override the `--ht-icon-<name>` variable.
+- **`dataProvider`:** `updateSettings()` no longer empties or refetches a server-backed grid. Reload with `hot.getPlugin('dataProvider').fetchData()`.
+- **TypeScript:** more options and the `filters` object are type-checked, the Vue 3 wrapper type-checks its props, and React `HotColumn` no longer types hook props (pass hooks to `HotTable`).
+- **Wrappers** peer-require `handsontable@^19.0.0`; React 18+ and Angular 16–22 are unchanged.
+
+**Deprecated, removed in 20.0:** `spliceCol()` and `spliceRow()` (use `populateFromArray()` or `alter()`), writing past the last column of an object data source, the `sr-SP` language code (use `sr-Latn-RS`), the Formulas plugin's `registerShortcuts()` and `unregisterShortcuts()` (no-ops since 19.0; remove the calls, nothing replaces them), four `MergedCellsCollection` methods, `getStartMostColumnIndex()`, `getEndMostColumnIndex()`, `getTopMostRowIndex()` and `getBottomMostRowIndex()` (remove the calls; there is no replacement), the `iconsMap` theme helper (use `iconStyles()`), and the Angular `NON_COMMERCIAL_LICENSE` constant.
+
+**New in 19.0** (no migration needed): a built-in XLSX engine and the `ImportFile` plugin (see `references/data-workflows.md`), the `FormulaBuilder` plugin (see `references/formulas.md`), `SheetsBar`, `ViewState` and `AsyncValues` plugins, row selection checkboxes (`rowSelection`), row ids (`rowId`), `fixedColumnsEnd`, `autoLink`, `maxLength`, `emptyValue`, `renderMode`, and `validateSettings()` from `handsontable/settingsSchema`. Guides are listed in `references/docs-map.md`.
+
+This list is a selection. For anything not on it, read the migration guide: https://handsontable.com/docs/react-data-grid/migration-from-18.1-to-19.0/
+
+## v18.1.x changes (latest patch: 18.1.3, November 2026)
+
+A minor release: **no public API removals** (only leftover Pikaday styles were deleted), one
+behavior change that can block an unconfigured grid, and a large performance batch.
+
+- **License enforcement:** a missing or invalid `licenseKey` now **blocks the grid** with a modal
+  that cannot be closed (18.0 only showed a notice below the grid). An expired commercial key or
+  lapsed subscription never blocks (notice + console error only), but an expired **trial** blocks
+  once the key's grace period passes. Entitlement license keys are supported. 18.1 also detects
+  expired keys again — 18.0's detection silently never ran, so expired-key notices reappear after
+  upgrading. See `references/licensing.md`.
+- **New `intl-datetime` cell type:** combined date-and-time values — ISO 8601 source data,
+  `dateTimeFormat` (`Intl.DateTimeFormat` options object), native date-time picker, and sorting /
+  filtering / Excel-export support. See "Dates, times and numbers in detail" under v18.0 below.
+- **New selection interactions:** the `selectionHandles` option shows draggable handles at each
+  edge midpoint of a selected range for resizing the selection, and the `moveCells` option moves a
+  cell selection to a new location by dragging its border. New hooks that ship with them:
+  `afterOnSelectionEdgeMouseDown`, `afterOnSelectionHandleMouseDown`, `beforeMoveCells`,
+  `afterMoveCells`.
+- **NestedRows gained a public collapse/expand API and two bugfixes:** `collapseAll()`,
+  `expandAll()`, `collapseParent(row)`, `expandParent(row)`, `toggleParent(row)`,
+  `getCollapsedParents()`, `isParentCollapsed(row)`, `isParent(row)`, `getRowLevel(row)`,
+  `getRowParent(row)`, `countChildren(row)`, `expandToRow(row)`, `expandToLevel(level)`. These
+  methods take visual row indexes, except `getCollapsedParents()` / `expandToRow()`, which use
+  physical (a collapsed row has no visual index); the
+  `beforeRowCollapse` / `afterRowCollapse` / `beforeRowExpand` / `afterRowExpand` hooks also carry
+  physical row indexes. Two behavior fixes ship alongside: (1) `updateSettings()` no longer discards
+  collapsed-row state — it now survives, without re-firing the collapse/expand hooks for the
+  replay; (2) looking up the index/parent/level of a row object held from before a `loadData()`,
+  `updateData()`, `addChild()`, or a row move no longer throws — it returns `null` instead.
+- **Column-header click sorts on mouse up**, and only on the header label / sort indicator;
+  `beforeColumnMove` / `afterColumnMove` no longer fire on a plain header click (they previously
+  fired even though no column moved). See "Header-click sorting in detail" below.
+- **Single-pass rendering:** the grid now predicts scrollbar presence from cached row heights and
+  column widths instead of rendering, measuring, and re-rendering. MergeCells opts out
+  automatically. If custom code changes a cell's box after measurement (symptoms: a spurious or
+  missing scrollbar, or a viewport short by a row/column), return `false` from the new
+  `modifySinglePassLayout` hook to restore the previous measure-then-render path for that
+  instance — it is read on every layout pass, so it works through `updateSettings()` too.
+- **Performance batch across large datasets:** faster sorting, filtering, hiding, scrolling,
+  bulk alterations, and initial render; cell metadata for scrolled-away rows is released
+  (memory), and bulk operations no longer permanently cache settings for every visited cell.
+  New `getCellMetaTransient()` method reads effective cell configuration without caching it.
+- **Shadow DOM / Salesforce Lightning fixes:** inside Shadow DOM and sandboxed hosts, the cell
+  editor no longer closes when clicked, copy/paste works, focus is released when it leaves the
+  grid, outside clicks clear the selection, and internal z-index values no longer paint above the
+  host page UI.
+- **`preserveNumericLiteral`** option (numeric cells): keeps the exact typed value — trailing
+  decimal zeros and large-number precision survive the editor.
+- **Security hardening:** pasted HTML can no longer run scripts, and the `sanitizer` option is now
+  applied to surfaces that previously skipped it (a sanitizer that branches on its `source`
+  argument sees new values; the new `SanitizerContext` type lists them). The `loading` plugin's
+  `title` / `description` options now render as **text** — use `icon` for markup.
+- **Touch:** on devices reporting both touch and mouse (e.g. iPad), a double-tap opens the cell
+  editor; a single tap on a selected cell no longer opens it as in 18.0. Persian RTL support added.
+
+Migration guide: https://handsontable.com/docs/react-data-grid/migration-from-18.0-to-18.1/
+Release blog post: https://handsontable.com/blog/handsontable-18.1.0-shadow-dom-support-for-salesforce-and-web-components-a-faster-grid-and-a-new-demo-playground
+
+**18.1.2 patch (October 2026):** Changed entitlement license key validation to protect the human-readable text as well as the bracketed block (so the block alone, edited text, or text after the block makes a current key invalid, while a rewrapped, one-line, or `\n`-escaped key still works). Fixed entitlement license keys whose bracketed block was broken across lines (e.g. by an email client) being read as invalid and locking the grid.
+
+**18.1.3 patch (November 2026):** Fixed slow scrolling of grids with many custom borders ([#13908](https://github.com/handsontable/handsontable/pull/13908)).
+
+### Header-click sorting in detail
+
+**v18.1 header-click change:** a column-header click sorts on mouse **up**, and only when the
+click lands on the header label or its sort indicator — pressing elsewhere in the header cell
+selects the column without sorting (which makes select-and-drag of a sorted column possible in
+one gesture). `beforeColumnMove` / `afterColumnMove` no longer fire on a plain header click —
+react to header clicks with `afterColumnSort` or `afterOnCellMouseUp` instead. Automated tests
+that sorted by dispatching `mousedown` on the header cell must target the label
+(`.colHeader.sortAction`) and dispatch `mousedown` + `mouseup` without moving the pointer; in
+real-browser tests, click the label element — the center of the header cell no longer sorts.
+
+## v18.0 Breaking Changes (June 2026)
+
+- **TypeScript core.** Handsontable DataGrid's core is now written in TypeScript. Public types re-export from `handsontable` directly; the `handsontable/common` subpath was **removed**. TypeScript 5.1+ is required for consumers.
+- **HyperFormula unbundled.** `handsontable@18.0.0` ships with `dependencies: {}` — install `hyperformula` separately and pass it to the Formulas plugin.
+- **Date/time cell types reimplemented natively.** moment.js and Pikaday were removed, but the `date` and `time` type names remain and are interchangeable with the new `intl-date` / `intl-time` names (same implementation). Formats are `Intl.DateTimeFormat`-shaped option objects, source data must be ISO 8601, and the editor is a native date/time input. String `dateFormat`/`timeFormat` and `datePickerConfig` are ignored with a console warning; `correctFormat` is removed. Use `valueParser` / `valueSetter` for date/time value correction; `datePickerConfig` has no replacement.
+- **Legacy numeric formatting removed.** `numericFormat.pattern` and `numericFormat.culture` (numbro syntax) are gone. Use `Intl.NumberFormat` options + `locale`.
+- **DOMPurify dropped.** HTML in headers, menus, dialogs, and select editors is no longer auto-sanitized. Pass a `sanitizer: (html) => …` function if you render untrusted HTML.
+- **`saveManualColumnWidths()` / `loadManualColumnWidths()` / `saveManualRowHeights()` / `loadManualRowHeights()` are deprecated no-ops.** These ManualColumnResize / ManualRowResize methods lost their storage when the PersistentState plugin was removed in v17.0; in v18.0 they only log a deprecation warning (`load…` returns `[]`). Note: the v18.0 changelog also re-lists the PersistentState plugin and core `hot.undo()` / `hot.redo()` removals, but both actually shipped in v17.0 (see v17.0 Breaking Changes below).
+- **New layout system.** New `layout` option orders plugin UI elements in the `top` and `bottom` wrapper slots. New DOM elements (`.ht-slot-top`, `.ht-slot-bottom`, `.ht-overlay`, `.ht-grid-content`) — audit custom CSS.
+- **Theme tokens.** `--ht-wrapper-border-radius` renamed to `--ht-border-radius`; `--ht-wrapper-border-width` and `--ht-wrapper-border-color` removed (their defaults meant no wrapper border was drawn). Recreate a visible border with a `box-shadow` on `.ht-root-wrapper`.
+- **Angular support broadened.** Angular 16–22 (was 17–19 in v17.1).
+- **New options:** `hashRevealDelay` (password cells), `visibleWhen` (nested headers), `layout`.
+- **React/Vue wrapper fixes:** removing a `<HotColumn>` no longer leaves a phantom column ([#12596](https://github.com/handsontable/handsontable/pull/12596)); `height: '100%'` inside a fixed-height parent no longer hides the wrapped table ([#12445](https://github.com/handsontable/handsontable/pull/12445)). Both wrappers peer-require `handsontable@^18` — keep versions aligned.
+- **Performance:** ~50% memory reduction overall; on 100k × 100 grids, ~90% memory reduction and ~30× faster initial render, per the release blog.
+
+Migration guide: https://handsontable.com/docs/react-data-grid/migration-from-17.1-to-18.0/
+
+### Dates, times and numbers in detail
+
+v18.1 adds **`intl-datetime`** for combined date-and-time values: ISO 8601 date-time
+strings in source data, display via the `dateTimeFormat` option (an `Intl.DateTimeFormat`
+options object — a `{ dateStyle, timeStyle }` shortcut or a custom shape), a native
+date-time picker editor, and column sorting, filtering, and Excel export support.
+Sorting and filtering operate on the underlying ISO values, not the displayed text.
+
+Pitfall notes:
+
+- **Legacy date/time formatting options removed in v18**: the `date` and `time` cell types were **not** removed — they were reimplemented natively (moment.js and Pikaday are gone), and `intl-date` / `intl-time` are interchangeable names for the same implementations. All four use object-based format options (`Intl.DateTimeFormat` shape) and require ISO 8601 source data (`YYYY-MM-DD` for dates; 24-hour `HH:mm`, `HH:mm:ss`, or `HH:mm:ss.SSS` for times). The old string `dateFormat`/`timeFormat` and `datePickerConfig` options are ignored with a console warning; `correctFormat` was removed. The editor is now a native `<input type="date">` / `<input type="time">`. To restore the old `correctFormat` behavior (normalize/correct entered values), implement it via `valueParser` and/or `valueSetter`. There is no replacement for `datePickerConfig`.
+- **Legacy `numericFormat.pattern` / `numericFormat.culture` removed in v18**: numbro is no longer bundled. Use `Intl.NumberFormat` options on `numericFormat` (`style`, `currency`, `minimumFractionDigits`, …) together with a `locale` on the column config.
+
+### Wrapper CSS and border in detail
+
+- **Custom CSS targeting the wrapper**: v18 introduced new wrapper elements (`.ht-grid-content`, `.ht-slot-top`, `.ht-slot-bottom`, `.ht-overlay`). Selectors like `.ht-root-wrapper > .ht-grid > .handsontable` will break — target `.ht-grid-content > .handsontable` instead. Also, the `--ht-wrapper-border-radius` CSS var was renamed to `--ht-border-radius`, and `--ht-wrapper-border-width` / `--ht-wrapper-border-color` were removed. Their defaults were `0px` and the base border color, so v18 renders **no wrapper border by default**. To restore a visible outline, put a `box-shadow` on `.ht-root-wrapper`, scoped to your theme class — `.ht-theme-main .ht-root-wrapper { box-shadow: 0 0 0 1px #a0aec0; }`. Do **not** reach for a plain `border` on `.ht-grid-content`: it ignores `--ht-border-radius` and sits inside the new wrapper DOM rather than around it.
+
+```css
+.ht-theme-main {
+  --ht-border-radius: 8px;        /* renamed from --ht-wrapper-border-radius */
+}
+
+/* Restore a visible wrapper border, if needed */
+.ht-theme-main .ht-root-wrapper {
+  box-shadow: 0 0 0 1px #a0aec0;  /* replaces --ht-wrapper-border-width / -color */
+}
+```
+
+## v17.1 changes (May 2026)
+
+- **New plugins:** DataProvider (server-side row loading via `dataProvider` option), Notification (toast notifications).
+- **NestedHeaders rowspan:** column headers can now span multiple header rows.
+- **ExportFile:** XLSX export added; the `columnHeaders` option was renamed to `colHeaders` (19.0 ignores `columnHeaders` with a console warning; see v19.0 above).
+- **Angular wrapper:** modernized for Angular 17–19; simpler setup, fewer deps.
+- **Touch:** long-press now opens the context menu on touch devices.
+- **TypeScript:** `dateFormat` option now accepts `Intl.DateTimeFormatOptions`.
+- No removals or deprecations in v17.1.
+
+## v17.0 Breaking Changes
+
+- Removed legacy wrapper packages (`@handsontable/react`, `@handsontable/angular`). Use
+  `@handsontable/react-wrapper` and `@handsontable/angular-wrapper`.
+- Removed legacy CSS (`handsontable.full.min.css`). Use `handsontable/styles/` imports.
+- Removed core-js from dependencies.
+- Removed the PersistentState plugin, its `persistentState` option, and the `persistentStateSave` /
+  `persistentStateLoad` / `persistentStateReset` hooks. The `saveManualColumnWidths` /
+  `loadManualColumnWidths` / `saveManualRowHeights` / `loadManualRowHeights` plugin methods also
+  stopped existing at runtime (v18.0 reintroduced them as deprecated no-op stubs).
+- Removed the core `hot.undo()` / `hot.redo()` / `hot.clearUndo()` / `hot.isUndoAvailable()` /
+  `hot.isRedoAvailable()` methods and the `hot.undoRedo` property. Use the UndoRedo plugin:
+  `hot.getPlugin('undoRedo').undo()` / `.redo()`.
+- Deprecated bundled HyperFormula (will require separate install in v18).
+- Deprecated numbro.js, Pikaday, moment.js, DOMPurify — use native alternatives.
+
+v17.0 migration guide: https://handsontable.com/docs/react-data-grid/migration-from-16.2-to-17.0/
