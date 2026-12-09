@@ -36,7 +36,8 @@ not present a hand migration as the codemod's result.
 2. **Dry run** (first command). Nothing is written. Tell the user the `counts` and the
    `from` and `to` versions before you apply anything.
 3. **Apply** (second command). Keep the `--report` file outside the project: it is a Markdown checklist
-   of the same entries.
+   of the same entries, without `notAutomated`. A user who reads only that file never sees those changes,
+   so your summary must carry the ones that apply (section 4).
 4. **Then:** install packages (the tool edits `package.json` and installs nothing), run the project's
    formatter (the tool does not format, and a rewritten object can print on more lines), then the type
    check and the tests.
@@ -63,14 +64,15 @@ Exit codes: `0` done (also when manual steps are left), `1` a file could not be 
 | Field | Meaning |
 | --- | --- |
 | `counts` | `changed`, `manual`, `review`, `warning`, `notes`, `filesChanged`; `marked` and `markedReview` count the entries that have a marker in the code. |
-| `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`) or `suggestions` (`[{ line, code }]`). |
+| `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `lines` (every line, when one entry stands for several matches), `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`, `before` can be missing) or `suggestions` (`[{ line, code }]`). An entry with `scope: "run"` is a note for the whole run, not a spot: `file` is `null`, `files` lists where it applies, and `counts.notes` counts it whatever its `severity`. Read it once. |
 | `notAutomated[]` | Sections of the migration guides in the range that no rule covers: `guideUrl` and `reason`. |
 | `skipped[]` | Files the run did not analyze: `file` and `reason`. |
 | `changes[]` | Dry run only: `{ file, diff }` for each file. |
 | `notes`, `error` | Notes about the run; the refusal or error message, or `null`. |
 
-A real run adds marker lines, so a `line` from the report can sit a few lines lower in the file
-afterwards. Find the spot by its marker or by the code.
+A `line` is the line before the run. A real run adds one comment line per marker, so afterwards a spot
+sits lower by about the number of markers above it, which is many lines in a file with many findings.
+Find the spot by its marker or by the code.
 
 ## 3. Judge every entry
 
@@ -107,15 +109,18 @@ valid result. Say which one you chose and why.
 
 **`warning`: the tool left something undone.** Three kinds, each named in the `message`:
 
-- A file it did not analyze, also listed in `skipped[]`: Less, Stylus, Sass and PostCSS files, Svelte,
-  Astro and MDX files, HTML pages with inline scripts that use Handsontable. Apply the rules there by hand.
+- A file or block it did not analyze, also listed in `skipped[]` with the `reason`: for example Less,
+  Stylus, Sass and PostCSS files, Vue `<style>` blocks in those languages, Svelte, Astro and MDX files,
+  HTML pages with inline scripts that use Handsontable, files that are too large or not UTF-8, symbolic
+  links. Apply the rules there by hand.
 - A file it failed on and left unchanged (`parse-error`, `transform-error`, `read-error`, `write-error`;
   the run exits with 1). Fix the cause and run again, or migrate that file by hand.
 - A `package.json` whose `handsontable` range is below `--from`: it was not raised, and the message
   names the `--from` to run on that package.
 
-Vue, Angular and HTML templates are read but never rewritten: their findings are ordinary `manual` and
-`review` entries without a marker. Not seen at all: `angular.json` style entries and a `cells` function
+Templates (the `<template>` of a Vue file, Angular and HTML templates) are read but never rewritten:
+their findings are ordinary `manual` and `review` entries without a marker. A Vue `<script>` and a CSS or
+SCSS `<style>` block are rewritten and marked like any other file. Not seen at all: `angular.json` style entries and a `cells` function
 imported from another file.
 
 ## 4. Work through `notAutomated`

@@ -1,17 +1,18 @@
 // Checks that the output of @handsontable/codemod still has the shape the
 // handsontable skill describes. Called by codemod-contract.sh with:
-//   <skill dir> <run19.json> <run18.json> <list.json> <help.txt> <newest.json>
+//   <skill dir> <run19.json> <run18.json> <list.json> <help.txt> <newest.json> <refusal.json>
 // The runs and the list are pinned to --to 19.0; newest.json is the rule list with no --to.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [skillDir, run19Path, run18Path, listPath, helpPath, newestPath] = process.argv.slice(2);
+const [skillDir, run19Path, run18Path, listPath, helpPath, newestPath, refusalPath] = process.argv.slice(2);
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 const run19 = readJson(run19Path);
 const run18 = readJson(run18Path);
 const list = readJson(listPath);
 const help = readFileSync(helpPath, 'utf8');
 const newest = readJson(newestPath);
+const refusal = readJson(refusalPath);
 
 let failed = false;
 const check = (name, ok, detail = '') => {
@@ -49,6 +50,12 @@ for (const [label, run] of [['18.1 to 19.0', run19], ['17.1 to 19.0', run18]]) {
 }
 
 check('18.1 to 19.0: has a "review" entry', run19.entries.some(entry => entry.severity === 'review'));
+const note = run18.entries.find(entry => entry.scope === 'run');
+check('17.1 to 19.0: a whole-run note has scope "run", file null and files[]',
+  Boolean(note && note.file === null && Array.isArray(note.files)));
+check('18.1 to 19.0: every entry carries lines[]', run19.entries.every(entry => Array.isArray(entry.lines)));
+check('a refusal prints a document with exitCode 2 and an error',
+  refusal.exitCode === 2 && typeof refusal.error === 'string');
 const skippedFile = run19.skipped?.[0];
 check('18.1 to 19.0: skipped[] lists { file, reason } for the Less file',
   Boolean(skippedFile && typeof skippedFile.file === 'string' && typeof skippedFile.reason === 'string'));
@@ -64,13 +71,17 @@ check('17.1 to 19.0: an entry carries suggestions[{ line, code }]',
 // id is written in backticks (`19.0.0/col-widths-null`), which keeps version
 // paths in URLs out of the list.
 const workflow = readFileSync(join(skillDir, 'references', 'upgrade-workflow.md'), 'utf8');
-const skillText = `${readFileSync(join(skillDir, 'SKILL.md'), 'utf8')}\n${workflow}`;
+const skill = readFileSync(join(skillDir, 'SKILL.md'), 'utf8');
+const skillText = `${skill}\n${workflow}`;
+// SKILL.md names flags of its own helper scripts and CSS variables elsewhere, so only its upgrade section counts.
+const upgradeSection = skill.match(/^## Upgrading a Project Between Versions\n[\s\S]*?(?=^## )/m)?.[0] ?? '';
+check('SKILL.md has the upgrade section', upgradeSection.length > 0);
 const knownRules = new Set(list.rules.map(rule => rule.id));
 const quotedRules = [...new Set([...skillText.matchAll(/`(\d+\.\d+\.\d+\/[a-z][a-z0-9-]*)`/g)].map(match => match[1]))];
 check('the skill quotes at least one rule id', quotedRules.length > 0);
 for (const id of quotedRules) check(`rule ${id} exists`, knownRules.has(id));
 
-const quotedFlags = [...new Set(workflow.match(/(?<![\w-])--[a-z][a-z-]+/g) ?? [])];
+const quotedFlags = [...new Set(`${upgradeSection}\n${workflow}`.match(/(?<![\w-])--[a-z][a-z-]+/g) ?? [])];
 check('the workflow names at least one flag', quotedFlags.length > 0);
 for (const flag of quotedFlags) check(`flag ${flag} exists`, new RegExp(`(?<![\\w-])${flag}(?![\\w-])`).test(help));
 
@@ -79,7 +90,12 @@ if (failed) {
   process.exit(1);
 }
 if (newest.to !== '19.0.0') {
-  console.log(`\nNOTE  the codemod now migrates up to ${newest.to}. This check is pinned to 19.0: review the skill's`
-    + ' version lists and upgrade-workflow.md for the new migration, then move the pin.');
+  const text = `the codemod now migrates up to ${newest.to}. This check is pinned to 19.0: review the skill's`
+    + ' version lists and upgrade-workflow.md for the new migration, then move the pin.';
+  if (process.env.CODEMOD_CONTRACT_STRICT === '1') {
+    console.log(`\nFAIL  ${text}`);
+    process.exit(1);
+  }
+  console.log(`\nNOTE  ${text}`);
 }
 console.log('\nThe codemod matches the skill.');

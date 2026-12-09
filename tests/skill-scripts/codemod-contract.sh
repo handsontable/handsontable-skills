@@ -6,6 +6,8 @@
 # skill text. Needs network access (GitHub and the npm registry).
 #
 # Usage: tests/skill-scripts/codemod-contract.sh
+#   CODEMOD_CONTRACT_STRICT=1  also fail when the codemod knows a migration newer than the one
+#                              the skill covers (the weekly run sets it, so an issue is opened)
 
 set -euo pipefail
 
@@ -38,9 +40,13 @@ echo "Running the codemod from $CODEMOD..."
 (cd "$WORK/project" && run "$WORK/list.json" migrate --from 16.1 --to 19.0 --list --json)
 (cd "$WORK/project" && run "$WORK/newest.json" migrate --from 16.1 --list --json)
 (cd "$WORK" && run "$WORK/help.txt" --help)
+# A project older than the oldest covered version is a refusal: exit code 2 and a document with `error`.
+REFUSAL=0
+(cd "$WORK/project" && npx -y pnpm@10 dlx "$CODEMOD" migrate --from 15 --dry-run --json > "$WORK/refusal.json") || REFUSAL=$?
+[ "$REFUSAL" = 2 ] || { echo "FAIL  --from 15 exited $REFUSAL, the skill says 2"; exit 1; }
 
 diff -r "$FIXTURES/project" "$WORK/project" && diff -r "$FIXTURES/project19" "$WORK/project19" \
   || { echo "FAIL  the dry run changed a file"; exit 1; }
 
 node "$ROOT/tests/skill-scripts/codemod-contract.mjs" \
-  "$SKILL" "$WORK/run19.json" "$WORK/run18.json" "$WORK/list.json" "$WORK/help.txt" "$WORK/newest.json"
+  "$SKILL" "$WORK/run19.json" "$WORK/run18.json" "$WORK/list.json" "$WORK/help.txt" "$WORK/newest.json" "$WORK/refusal.json"

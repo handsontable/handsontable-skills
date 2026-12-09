@@ -97,6 +97,9 @@ jobs:
 
       - name: Check the codemod against the skill
         id: check
+        env:
+          # On the weekly run a migration newer than the skill covers fails the job, so an issue is opened.
+          CODEMOD_CONTRACT_STRICT: ${{ github.event_name == 'schedule' && '1' || '0' }}
         run: |
           set +e
           OUTPUT=$(./tests/skill-scripts/codemod-contract.sh 2>&1)

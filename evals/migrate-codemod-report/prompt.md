@@ -6,7 +6,7 @@ max_turns: 15
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 
-I ran the Handsontable codemod on our notes board to go from 18.1 to 19.0, and committed nothing yet. Below are our two source files as they are after the run, and the `--json` report (I cut `notAutomated` down to 4 of its 29 entries to keep this short; its line numbers are those of the files before the run, so the marker comments it added shifted some lines down). Finish the migration: show me the final code for both files, and tell me what you decided for each entry and what is left for me.
+I ran the Handsontable codemod on our notes board to go from 18.1 to 19.0, and committed nothing yet. Below are our two source files as they are after the run, and the `--json` report (I cut `notAutomated` down to 4 of its 29 entries to keep this short. Its line numbers are those of the files before the run: each marker comment the codemod added above a spot moved it one line down). Finish the migration: show me the final code for both files, and tell me what you decided for each entry and what is left for me.
 
 `src/grid.js`
 
@@ -22,8 +22,8 @@ const hot = new Handsontable(document.querySelector('#notes'), {
   themeName: 'ht-theme-main',
   colHeaders: ['Title', 'Owner', 'Note'],
   colWidths: 50,
+  // A long note wraps, and its row must grow to show all of it.
   // TODO(handsontable-codemod 19.0.0/row-heights-exact): Check that the content of every row fits this rowHeights value. See https://handsontable.com/docs/javascript-data-grid/migration-from-18.1-to-19.0#rowheights-sets-an-exact-row-height
-  // a long note wraps, and its row must grow to show all of it
   rowHeights: 28,
   height: 400,
   // TODO(handsontable-codemod 19.0.0/before-init-option): Check what this beforeInit callback does, because 19.0 runs it. See https://handsontable.com/docs/javascript-data-grid/migration-from-18.1-to-19.0#a-beforeinit-callback-in-your-settings-now-runs
@@ -90,7 +90,7 @@ The report:
       "ruleId": "19.0.0/before-init-option",
       "severity": "review",
       "file": "src/grid.js",
-      "line": 14,
+      "line": 15,
       "lines": [],
       "message": "Check what this beforeInit callback does, because 19.0 runs it. It was ignored when you passed it in the settings. It fires before the data loads, so countRows(), getData(), and the methods of hot.view are not available yet and throw. Move any code that touches the grid to afterInit.",
       "guideUrl": "https://handsontable.com/docs/javascript-data-grid/migration-from-18.1-to-19.0#a-beforeinit-callback-in-your-settings-now-runs",
@@ -120,7 +120,7 @@ The report:
       "ruleId": "19.0.0/non-commercial-license-key",
       "severity": "manual",
       "file": "src/grid.js",
-      "line": 17,
+      "line": 18,
       "lines": [],
       "message": "Replace this license key with your own before you upgrade. Handsontable 19.0 reads the non-commercial-and-evaluation key, in any letter case, and the second key of the same kind as invalid, so a lock screen covers the grid. The Angular NON_COMMERCIAL_LICENSE constant holds the first key and is deprecated. To evaluate Handsontable, get a trial key. For a non-commercial project, such as teaching or academic research, you may qualify for a free license: contact the sales team and tell them about your project. For commercial use, buy a commercial license. The codemod never inserts or changes a license key.",
       "guideUrl": "https://handsontable.com/docs/javascript-data-grid/migration-from-18.1-to-19.0#the-non-commercial-and-evaluation-license-key-no-longer-works",
@@ -130,7 +130,7 @@ The report:
       "ruleId": "19.0.0/row-heights-exact",
       "severity": "review",
       "file": "src/grid.js",
-      "line": 12,
+      "line": 13,
       "lines": [],
       "message": "Check that the content of every row fits this rowHeights value. Handsontable 19.0 sets the exact height of a row: a value below the default row height is no longer raised, and content taller than the value is clipped. To keep rows that grow to fit their content, rename the option to minRowHeights, or turn on autoRowSize, where rowHeights stays a minimum.",
       "guideUrl": "https://handsontable.com/docs/javascript-data-grid/migration-from-18.1-to-19.0#rowheights-sets-an-exact-row-height",
@@ -140,7 +140,7 @@ The report:
       "ruleId": "19.0.0/splice-methods",
       "severity": "manual",
       "file": "src/grid.js",
-      "line": 26,
+      "line": 27,
       "lines": [],
       "message": "Replace this call before 20.0 removes it. spliceCol() and spliceRow() are deprecated since 19.0, still work, and log a warning once. Read the column or row, run Array.prototype.splice() on it, and write the shifted tail back with populateFromArray(), or use alter() to add or remove whole rows and columns.",
       "guideUrl": "https://handsontable.com/docs/javascript-data-grid/migration-from-18.1-to-19.0#splicecol-and-splicerow-are-deprecated",
