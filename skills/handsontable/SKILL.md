@@ -43,8 +43,9 @@ This skill folder also ships topic references with verified, copy-pasteable patt
 relevant one before writing code in its area:
 
 - `references/version-history.md` — breaking changes and new features of v17.0, v17.1, v18.0,
-  v18.1.x and v19.0. **Read it before any upgrade, migration, or "what changed" answer**, and when
-  the user is on a version older than 19.0.
+  v18.1.x and v19.0. **Read it before any upgrade, migration, or "what changed" answer**, when
+  the user is on a version older than 19.0, and for the wrapper border or date, time and number
+  format details.
 - `references/licensing.md` — license kinds, plans, which keys block the grid, expiry, tiers, and the
   Angular `NON_COMMERCIAL_LICENSE` constant. Read it for any license key or lock-screen question.
 - `references/installation.md` — vanilla JS (npm and CDN), Angular, and Vue 3 setup.
@@ -542,8 +543,9 @@ For the full organized directory of documentation links, read `references/docs-m
 skill's folder.
 
 **Before answering any upgrade, migration, or "what changed in vX" question — and whenever the user is
-on a version older than 19.0 — read `references/version-history.md`.** It has the full lists for
-v17.0, v17.1, v18.0, v18.1.x, and v19.0, with the migration-guide links. For code, also run
+on a version older than 19.0 — read `references/version-history.md`.** It has a selection of the
+breaking changes and new features of v17.0, v17.1, v18.0, v18.1.x, and v19.0, with the
+migration-guide links. For code, also run
 `migrate-v18.mjs` / `migrate-v19.mjs` (Helper Scripts above).
 
 What breaks in each release, in one line:

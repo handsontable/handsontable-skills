@@ -1,7 +1,7 @@
 # Version History (v17.0 – v19.0)
 
 Breaking changes, behavior changes, and new features for each Handsontable DataGrid release, newest
-first. The latest version is 19.0.0 (November 2026). The lists are a selection: for anything not on
+first. The lists are a selection: for anything not on
 them, read the migration guide where one is linked. Docs for one version live under
 `/docs/<version>/react-data-grid/` (for example `/docs/17.0/react-data-grid/`).
 
@@ -147,15 +147,6 @@ Migration guide: https://handsontable.com/docs/react-data-grid/migration-from-17
 
 ### Dates, times and numbers in detail
 
-v18 **reimplemented** the `date` and `time` cell types natively — moment.js and Pikaday were
-removed, but the `date` and `time` type names still work and are interchangeable with the new
-`intl-date` / `intl-time` names (same implementation). In v18+, all four take object-based
-format options (`Intl.DateTimeFormat` shape) and require ISO 8601 source data; the legacy
-string `dateFormat`/`timeFormat` and `datePickerConfig` options are ignored with a console
-warning, and `correctFormat` was removed. Date/time cells no longer auto-correct input —
-normalize or correct entered values with `valueParser` and/or `valueSetter`.
-`datePickerConfig` has no replacement; the editor is the browser native date input.
-
 v18.1 adds **`intl-datetime`** for combined date-and-time values: ISO 8601 date-time
 strings in source data, display via the `dateTimeFormat` option (an `Intl.DateTimeFormat`
 options object — a `{ dateStyle, timeStyle }` shortcut or a custom shape), a native
@@ -171,10 +162,6 @@ Pitfall notes:
 
 - **Custom CSS targeting the wrapper**: v18 introduced new wrapper elements (`.ht-grid-content`, `.ht-slot-top`, `.ht-slot-bottom`, `.ht-overlay`). Selectors like `.ht-root-wrapper > .ht-grid > .handsontable` will break — target `.ht-grid-content > .handsontable` instead. Also, the `--ht-wrapper-border-radius` CSS var was renamed to `--ht-border-radius`, and `--ht-wrapper-border-width` / `--ht-wrapper-border-color` were removed. Their defaults were `0px` and the base border color, so v18 renders **no wrapper border by default**. To restore a visible outline, put a `box-shadow` on `.ht-root-wrapper`, scoped to your theme class — `.ht-theme-main .ht-root-wrapper { box-shadow: 0 0 0 1px #a0aec0; }`. Do **not** reach for a plain `border` on `.ht-grid-content`: it ignores `--ht-border-radius` and sits inside the new wrapper DOM rather than around it.
 
-v18 removed `--ht-wrapper-border-width` and `--ht-wrapper-border-color`, and renamed
-`--ht-wrapper-border-radius` to `--ht-border-radius`. The removed variables defaulted to `0px` and the base
-border color, so by default the table renders no wrapper border. Recreate one with a `box-shadow`:
-
 ```css
 .ht-theme-main {
   --ht-border-radius: 8px;        /* renamed from --ht-wrapper-border-radius */
@@ -185,9 +172,6 @@ border color, so by default the table renders no wrapper border. Recreate one wi
   box-shadow: 0 0 0 1px #a0aec0;  /* replaces --ht-wrapper-border-width / -color */
 }
 ```
-
-A plain `border` on `.ht-grid-content` is not the equivalent — it does not follow `--ht-border-radius` and is
-applied inside the wrapper instead of around it.
 
 ## v17.1 changes (May 2026)
 

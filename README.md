@@ -404,13 +404,13 @@ We welcome contributions to improve these skills. A few things to know about how
 
 **Design philosophy.** These skills are intentionally conceptual rather than exhaustive. They teach Claude how to think about each product — when to use what, common patterns, pitfalls to avoid — rather than trying to replicate the full documentation. The goal is for the skills to remain useful across product versions with minimal updates.
 
-**Progressive disclosure via `references/`.** Each skill keeps `SKILL.md` short (under ~500 lines) as the always-loaded entry point, and pushes detail into `references/*.md` files that Claude reads on demand. The `handsontable` skill has eight topic references (version-history, licensing, installation, formulas, custom-cells, data-workflows, interaction-plugins, type-definitions) plus the `docs-map.md` link directory; the `hyperformula` skill is split into seven topic-specific reference files (api-quickref, configuration, custom-functions, error-handling, general-pitfalls, getting-started, vue3) plus the docs map. Both patterns are valid — split when one file grows past readability.
+**Progressive disclosure via `references/`.** Each skill keeps `SKILL.md` short (under ~550 lines) as the always-loaded entry point, and pushes detail into `references/*.md` files that Claude reads on demand. The `handsontable` skill has eight topic references (version-history, licensing, installation, formulas, custom-cells, data-workflows, interaction-plugins, type-definitions) plus the `docs-map.md` link directory; the `hyperformula` skill is split into seven topic-specific reference files (api-quickref, configuration, custom-functions, error-handling, general-pitfalls, getting-started, vue3) plus the docs map. Both patterns are valid — split when one file grows past readability.
 
 **Why this works.** Claude reads `SKILL.md` on every invocation, so it always has the conceptual foundation. For specifics, it follows links from the docs-map (or the topic-specific references) to the live docs. This approach means a new product version typically only requires updating version numbers and adding new entries — not rewriting the skill.
 
 **Standards we followed when creating these skills:**
 
-- Keep SKILL.md under ~500 lines; use reference files for overflow.
+- Keep SKILL.md under ~550 lines; use reference files for overflow.
 - Lead with working code examples that can be copy-pasted.
 - Include a "Common Pitfalls" section based on real issues users hit.
 - Include a "What this skill does NOT cover" section to help Claude route to the right skill.
