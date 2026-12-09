@@ -4,5 +4,5 @@
 # Anchored to code (a key after `{`, `,` or a line start, with an identifier value, or the `{ builder }` shorthand), not prose.
 type: regex
 flags: m
-pattern: '(?:^|[{,])[ \t]*builder\s*(:\s*[A-Za-z_$]|[,}])'
+pattern: '(?:^\+?|[{,])[ \t]*builder\s*(:\s*[A-Za-z_$]|[,}])'
 ---

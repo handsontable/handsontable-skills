@@ -5,5 +5,5 @@
 # `editor="formula"` does not count.
 type: regex
 flags: m
-pattern: '\bhotEditor\s*[=:]\s*\{?\s*[''"`]formula[''"`]|(?:^|[{,])[ \t]*editor\s*:\s*[''"`]formula[''"`]'
+pattern: '\bhotEditor\s*[=:]\s*\{?\s*[''"`]formula[''"`]|(?:^\+?|[{,])[ \t]*editor\s*:\s*[''"`]formula[''"`]'
 ---
