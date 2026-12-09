@@ -40,7 +40,9 @@ not present a hand migration as the codemod's result.
    so your summary must carry the ones that apply (section 4).
 4. **Then:** install packages (the tool edits `package.json` and installs nothing), run the project's
    formatter (the tool does not format, and a rewritten object can print on more lines), then the type
-   check and the tests.
+   check and the tests. If one of them cannot run here (no install, no network, no test script), say
+   which, and report the upgrade as not verified by it. Never write "it compiles" or "tests pass" for a
+   check you did not run.
 
 | Flag | Use |
 | --- | --- |
@@ -87,10 +89,19 @@ one hop inside a file. Keep the change, adjust it, or replace it, and record why
 - `18.0.0/correct-format-removed` deletes `correctFormat` (and a sibling rule deletes `datePickerConfig`)
   because the built-in cell types ignore them. A custom validator, editor or renderer in another file
   that reads the option is not seen. If one exists, restore the option or change that code with it.
+  To keep correcting what the user types, use `valueParser(value, cellProperties)` (17.0+, converts the
+  editor's value to the source value) or `valueSetter(value, row, column, cellMeta)` (16.1+, changes a
+  value before it is saved).
 - `numericFormat.culture` moved to `locale` can leave `numericFormat: {}`. In 18.x an empty object
   formats with the `Intl.NumberFormat` defaults (digit grouping on, three decimals), where 17.1 showed
   every decimal and no grouping. Add `useGrouping: false` and `maximumFractionDigits: 20` to keep the
   17.1 output; the tool names them in a note and does not write them.
+- `19.0.0/loading-without-dialog` adds `registerPlugin(Dialog)` before a `registerPlugin(Loading)`
+  statement unless it is certain that the same file registers `Dialog` in time. It can add one where
+  `Dialog` is registered further down behind other code, or in another file. That is harmless (a plugin registered
+  twice is ignored), so keep it or remove the duplicate. Its `manual` entries are for registrations it
+  could not rewrite: search the project, and skip the step when another file registers `Dialog`, calls
+  `registerAllPlugins()` or `registerAllModules()`, or imports the full `handsontable` package.
 - A type rename to a type of another shape is applied, with one note for the whole run that says what
   changed in the shape. Check the code that builds or reads that type.
 - A default import can become unused after a rewrite; the tool keeps it in case it has side effects.
@@ -100,7 +111,12 @@ taken from the migration guide: it shows the shape to aim for, never the user's 
 are computed from the value at that spot (rules `18.0.0/numbro-pattern`, `18.0.0/moment-date-format`,
 `18.0.0/moment-time-format`, and the wrapper border width rules). They are never written to the file.
 Before you paste one, check the `locale` and currency it assumes against the app, and remember that
-18.0 date and time cells read ISO 8601 source data, so the data may need converting too. A spot
+18.0 date and time cells read ISO 8601 source data, so the data may need converting too. A comment
+line in a suggestion (`// Set locale: 'de-DE' on the column or the grid.`) is a step for you, not code
+to keep. In a number format, `roundingMode: 'halfCeil'` and `signDisplay: 'negative'` are there to
+print the digits Numbro printed (a negative tie rounds toward zero, and a value that rounds to zero
+shows no minus sign), and `useGrouping` is always set because locales differ on grouping a four-digit
+number. Keep the three unless the user wants the `Intl.NumberFormat` defaults. A spot
 without a suggestion still needs the manual step. Open `guideUrl` when the message is not enough.
 
 **`review`: the behavior changed and the code may already be right.** Decide from the project (a
@@ -128,8 +144,11 @@ imported from another file.
 These are behavior changes that leave no pattern in code (editors, keyboard, wrappers, formulas). The codemod cannot tell whether they matter here. You can: for each entry, read its
 `reason`, then search the project for what it names (a custom editor, a kept `tr` or `td` reference, a
 React or Angular wrapper, date cells in formulas). Mark it "applies" or "does not
-apply". For the ones that apply, read the guide section at `guideUrl` and make the change or tell the
-user what to test. Do not paste the whole list to the user.
+apply". A `reason` that names no feature holds for every grid: it applies, as a thing to test. A
+`reason` that says the change breaks nothing, or that the TypeScript compiler reports it, needs no
+search: the type check covers the second kind. For the ones that apply, read the guide section at
+`guideUrl` (when you cannot open it, use `references/version-history.md`) and make the change or tell
+the user what to test. Do not paste the whole list to the user.
 
 ## 5. Leave these decisions to the user
 
@@ -138,7 +157,9 @@ The codemod never does them, and neither do you without asking:
 - **License key.** It never inserts or changes one. Do not invent a key, and do not leave the removed
   `non-commercial-and-evaluation` key in the code you hand back: 19.0 blocks the grid with it. Put the
   placeholder line `// licenseKey: 'your-license-key'` there, say that the grid stays blocked until the
-  user sets a key, and explain the options in `references/licensing.md`.
+  user sets a key, and explain the options in `references/licensing.md`. Among JSX props the
+  placeholder is `/* licenseKey="your-license-key" */`; `{/* ... */}` is a syntax error there. Leave
+  any other key value as it is.
 - **Sanitizer.** It reports grids that pass HTML to a surface that 18.0 stopped sanitizing. The user
   picks the sanitizer.
 - **Browser targets.** It reports Browserslist queries below the 19.0 minimums and never edits them.
@@ -148,7 +169,10 @@ The codemod never does them, and neither do you without asking:
 ## 6. Clear the markers
 
 `git grep -n "TODO(handsontable-codemod"` lists what is left. Delete a marker when its step is done or
-its review is decided. A marker for a spot to review reads like one for
+its review is decided. A rule that deletes an option (`18.0.0/correct-format-removed`,
+`18.0.0/date-picker-config-removed`) leaves a marker too, although its entry is `changed` with
+`marker: false` and `counts.marked` leaves it out. So the count of markers in the code can be higher
+than `counts.marked`. A marker for a spot to review reads like one for
 a manual step: the report says which it is. No marker exists for a step in an HTML page, a template or
 `package.json`, for notes on the whole run, or for the rules `18.1.0/license-key-missing`,
 `18.1.0/synthetic-header-mousedown` and `18.1.0/column-move-hooks`. Those are in the report only, so

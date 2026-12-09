@@ -30,7 +30,12 @@ v18 rewrote the core from JavaScript (with hand-maintained `.d.ts` files) to nat
 | `handsontable/common` subpath | exists (undocumented) | **removed** — import from `handsontable` instead |
 | Renderer/editor/validator params | loosely typed | strengthened to the real `CellProperties` |
 
-No public types were renamed or removed — v18's surface is a superset of v17's.
+v18 also removed types: 4 of the 13 that `handsontable/common` exported (`SimpleCellCoords`,
+`NumericFormatOptions`, `NumbroFormatOptions`, `LabelOptions`), 109 types of the plugin entry points
+(`handsontable/plugins/<name>`, among them `Settings` and `DetailedSettings`), and 23 type paths of the
+`Handsontable` namespace (`Handsontable.CellCoords` as a type annotation no longer compiles). The
+replacements are in the migration guide, steps 1, 8 and 9:
+https://handsontable.com/docs/react-data-grid/migration-from-17.1-to-18.0/
 
 ## Import idioms
 
@@ -52,8 +57,9 @@ types-only** (no runtime entry) — use it only with `import type`. In v18 it is
 import type { GridSettings, CellProperties } from 'handsontable/settings'; // import type only in v17
 ```
 
-Migrating v17 → v18: any `from 'handsontable/common'` import must become `from 'handsontable'`
-(same type names; the subpath was removed).
+Migrating v17 → v18: a `from 'handsontable/common'` import becomes `from 'handsontable'` for the types
+that remain (the subpath was removed). `ColumnDataGetterSetterFunction` comes from
+`handsontable/settings`, and the four removed types above have no import.
 
 ---
 
