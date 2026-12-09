@@ -1469,7 +1469,7 @@ Docs: https://handsontable.com/docs/react-data-grid/recipes/import-export/export
 
 ## Undo/redo with a custom UI
 
-Enable with `undoRedo: true`, drive it via `getPlugin('undoRedo')`, keep button state in sync
+It is on by default (the option is `undo`, default `true`); drive it via `getPlugin('undoRedo')`, keep button state in sync
 from hooks:
 
 ```typescript
@@ -2967,12 +2967,14 @@ not present a hand migration as the codemod's result.
    review or revert: tell the user.
 2. **Dry run** (first command). Nothing is written. Tell the user the `counts` and the
    `from` and `to` versions before you apply anything.
-3. **Apply** (second command). Keep the `--report` file outside the project: it is a Markdown checklist
+3. **Apply** (second command). Keep the `--report` file outside the git repository (`..` is still inside
+   it when the project is a subfolder), or the next run finds a dirty tree: it is a Markdown checklist
    of the same entries, without `notAutomated`. A user who reads only that file never sees those changes,
    so your summary must carry the ones that apply (section 4).
 4. **Then:** install packages (the tool edits `package.json` and installs nothing), run the project's
    formatter (the tool does not format, and a rewritten object can print on more lines), then the type
-   check and the tests. If one of them cannot run here (no install, no network, no test script), say
+   check and the tests. If one of them cannot run or does not exist here (no install, no network, no formatter, no test
+   script), say
    which, and report the upgrade as not verified by it. Never write "it compiles" or "tests pass" for a
    check you did not run.
 
@@ -2997,8 +2999,8 @@ Exit codes: `0` done (also when manual steps are left), `1` a file could not be 
 
 | Field | Meaning |
 | --- | --- |
-| `counts` | `changed`, `manual`, `review`, `warning`, `notes`, `filesChanged`; `marked` and `markedReview` count the entries that have a marker in the code. |
-| `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `lines` (every line, when one entry stands for several matches), `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`, `before` can be missing) or `suggestions` (`[{ line, code }]`). An entry with `scope: "run"` is a note for the whole run, not a spot: `file` is `null`, `files` lists where it applies, and `counts.notes` counts it whatever its `severity`. Read it once. |
+| `counts` | `changed`, `manual`, `review`, `warning`, `notes`, `filesChanged`; `marked` counts the `manual` entries that have a marker in the code and `markedReview` the `review` ones. |
+| `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `lines` (every line, when one entry stands for several matches), `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`, `before` can be missing) or `suggestions` (`[{ line, code }]`). An entry with `scope: "run"` is a note for the whole run, not a spot: `file` is `null`, `files` lists where it applies, and `counts.notes` counts it, and `counts.review` does not, whatever its `severity`. Read it once, and list it in your summary as a note, not as a spot to review. |
 | `notAutomated[]` | Sections of the migration guides in the range that no rule covers: `guideUrl` and `reason`. |
 | `skipped[]` | Files the run did not analyze: `file` and `reason`. |
 | `changes[]` | Dry run only: `{ file, diff }` for each file. |
@@ -3016,8 +3018,10 @@ one hop inside a file. Keep the change, adjust it, or replace it, and record why
 
 - `19.0.0/col-widths-null` turns `colWidths: null` into `colWidths: 50`. A `modifyColWidth` callback or a
   `getColWidth()` read in another file got `null` in 18.1 and gets `50` now, so a `width === null`
-  branch there stops running. If the project has one, the rewrite is wrong for it: drop the `50` and
-  test `width == null` in the callback (19.0 passes `undefined`).
+  branch there stops running. If the project has one for the same grid, the rewrite is wrong for it:
+  drop the `50` and test `width == null` in the callback (19.0 passes `undefined`). Where the tool
+  could not rewrite, the same rule is a `review` entry: set `50` to keep the 18.1 width, unless such a
+  callback or the project shows that the column should size itself.
 - `18.0.0/correct-format-removed` deletes `correctFormat` (and a sibling rule deletes `datePickerConfig`)
   because the built-in cell types ignore them. A custom validator, editor or renderer in another file
   that reads the option is not seen. If one exists, restore the option or change that code with it.
@@ -3032,11 +3036,13 @@ one hop inside a file. Keep the change, adjust it, or replace it, and record why
   statement unless it is certain that the same file registers `Dialog` in time. It can add one where
   `Dialog` is registered further down behind other code, or in another file. That is harmless (a plugin registered
   twice is ignored), so keep it or remove the duplicate. Its `manual` entries are for registrations it
-  could not rewrite: search the project, and skip the step when another file registers `Dialog`, calls
-  `registerAllPlugins()` or `registerAllModules()`, or imports the full `handsontable` package.
+  could not rewrite: search the project, and skip the step only when another file that loads before
+  this grid is created registers `Dialog`, calls `registerAllPlugins()` or `registerAllModules()`, or
+  imports the full `handsontable` package. When you cannot tell, do the step.
 - A type rename to a type of another shape is applied, with one note for the whole run that says what
   changed in the shape. Check the code that builds or reads that type.
 - A default import can become unused after a rewrite; the tool keeps it in case it has side effects.
+  Remove the imports and constants that your own edits leave unused.
 
 **`manual`: the code stops working, throws, is removed or is deprecated. Change it.** `example` is
 taken from the migration guide: it shows the shape to aim for, never the user's code. `suggestions`
@@ -3049,7 +3055,8 @@ to keep. In a number format, `roundingMode: 'halfCeil'` and `signDisplay: 'negat
 print the digits Numbro printed (a negative tie rounds toward zero, and a value that rounds to zero
 shows no minus sign), and `useGrouping` is always set because locales differ on grouping a four-digit
 number. Keep the three unless the user wants the `Intl.NumberFormat` defaults. A spot
-without a suggestion still needs the manual step. Open `guideUrl` when the message is not enough.
+without a suggestion still needs the manual step. Open `guideUrl` when the message is not enough, and
+before you write a replacement type that a message names: check that it fits the value in the code.
 
 **`review`: the behavior changed and the code may already be right.** Decide from the project (a
 comment, a test, how the value is used), then either change the code or leave it. Leaving it is a
@@ -3076,9 +3083,12 @@ imported from another file.
 These are behavior changes that leave no pattern in code (editors, keyboard, wrappers, formulas). The codemod cannot tell whether they matter here. You can: for each entry, read its
 `reason`, then search the project for what it names (a custom editor, a kept `tr` or `td` reference, a
 React or Angular wrapper, date cells in formulas). Mark it "applies" or "does not
-apply". A `reason` that names no feature holds for every grid: it applies, as a thing to test. A
-`reason` that says the change breaks nothing, or that the TypeScript compiler reports it, needs no
-search: the type check covers the second kind. For the ones that apply, read the guide section at
+apply". A `reason` that names a condition and no feature (every grid, the theme, the text in a column)
+is a thing for the user to test, not a code change. A `reason` that says the change breaks nothing
+needs no search. One that says the TypeScript compiler reports it needs none when the type check ran;
+when it did not run, search for it yourself. The compiler also misses an `addHook()` listener: one for
+`afterChange` or `beforeChangeRender` that annotates `CellChange[]` still compiles in 19.0, which passes
+`AppliedCellChange[]` (see `references/version-history.md`). For the ones that apply, read the guide section at
 `guideUrl` (when you cannot open it, use `references/version-history.md`) and make the change or tell
 the user what to test. Do not paste the whole list to the user.
 
@@ -3091,12 +3101,13 @@ The codemod never does them, and neither do you without asking:
   placeholder line `// licenseKey: 'your-license-key'` there, say that the grid stays blocked until the
   user sets a key, and explain the options in `references/licensing.md`. Among JSX props the
   placeholder is `/* licenseKey="your-license-key" */`; `{/* ... */}` is a syntax error there. Leave
-  any other key value as it is.
+  any other value as it is and name it in your summary. Keep the marker of this entry as the tool wrote it.
 - **Sanitizer.** It reports grids that pass HTML to a surface that 18.0 stopped sanitizing. The user
   picks the sanitizer.
 - **Browser targets.** It reports Browserslist queries below the 19.0 minimums and never edits them.
 - **`peerDependencies`, `overrides`, `resolutions`, pnpm catalog entries, CDN URLs.** Reported, not
-  edited.
+  edited. When a `manual` entry asks for a new package, add it in the range style the project uses and
+  say so.
 
 ## 6. Clear the markers
 
