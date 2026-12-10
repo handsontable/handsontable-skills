@@ -14,8 +14,9 @@ project root. It needs network access, Node.js 20+, and a project on 16.1 or lat
 
 ```bash
 CODEMOD='github:handsontable/handsontable#develop&path:/codemod'
-npx -y pnpm@10 dlx "$CODEMOD" migrate --dry-run --json                               # preview, writes nothing
-npx -y pnpm@10 dlx "$CODEMOD" migrate --json --report ../handsontable-migration.md   # apply
+REPORT="${TMPDIR:-/tmp}/handsontable-migration.md"   # outside the repository
+npx -y pnpm@10 dlx "$CODEMOD" migrate --dry-run --json                 # preview, writes nothing
+npx -y pnpm@10 dlx "$CODEMOD" migrate --json --report "$REPORT"        # apply
 ```
 
 **Before the first run, tell the user what it does.** `npx` fetches pnpm, and pnpm fetches the `codemod/`
@@ -35,12 +36,13 @@ not present a hand migration as the codemod's result.
    review or revert: tell the user.
 2. **Dry run** (first command). Nothing is written. Tell the user the `counts` and the
    `from` and `to` versions before you apply anything.
-3. **Apply** (second command). Keep the `--report` file outside the git repository (`..` is still inside
-   it when the project is a subfolder), or the next run finds a dirty tree. It is a Markdown checklist
+3. **Apply** (second command). Keep the `--report` file outside the git repository, or the next run
+   finds a dirty tree; tell the user where it is. It is a Markdown checklist
    of the same entries, and its last section, "Changes with no rule", lists the `notAutomated` changes.
 4. **Then:** install packages (the tool edits `package.json` and installs nothing), run the project's
    formatter (the tool does not format, and a rewritten object can print on more lines), then the type
-   check and the tests. If one of them cannot run or does not exist here (no install, no network, no formatter, no test
+   check and the tests. The JSON document goes to standard output and the tool's notes to standard
+   error. If one of them cannot run or does not exist here (no install, no network, no formatter, no test
    script), say
    which, and report the upgrade as not verified by it. Never write "it compiles" or "tests pass" for a
    check you did not run.
@@ -68,15 +70,17 @@ Exit codes: `0` done (also when manual steps are left), `1` a file could not be 
 | --- | --- |
 | `counts` | `changed`, `manual`, `review`, `warning`, `notes`, `filesChanged`; `marked` counts the `manual` entries that have a marker in the code and `markedReview` the `review` ones. |
 | `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `lines` (every line, when one entry stands for several matches), `lineAfter` and `linesAfter` (the same spots in the file the run wrote), `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`, `before` can be missing) or `suggestions` (`[{ line, code }]`). An entry with `scope: "run"` is a note for the whole run, not a spot: `file` is `null`, `files` lists where it applies, and `counts.notes` counts it, and `counts.review` does not, whatever its `severity`. Read it once, and list it in your summary as a note, not as a spot to review. |
-| `notAutomated[]` | Sections of the migration guides in the range that no rule covers: `version`, `heading`, `guideUrl`, `kind`, `reason`, and `partial` (`true` when a rule covers part of the section and this entry is the rest). |
+| `notAutomated[]` | Sections of the migration guides in the range that no rule covers: `version`, `guide` (the anchor), `heading` (or `title` when `heading` is `null`), `guideUrl`, `kind`, `reason`, and `partial` (`true` when a rule covers part of the section and this entry is the rest). |
 | `skipped[]` | Files the run did not analyze: `file` and `reason`. |
 | `changes[]` | Dry run only: `{ file, diff }` for each file. |
 | `notes`, `error` | Notes about the run; the refusal or error message, or `null`. |
 
 `line` and `lines` are lines of the file before the run, also in the console and the `--report` file. A
-real run adds marker lines and reprints code, so afterwards use `lineAfter`. It is `null` for a note, for
-an entry with no line, and for a file the run changed too much to compare: find that spot by its marker
-or by the code.
+real run adds marker lines and reprints code, so afterwards use `lineAfter`, and check that the code
+there is the spot. It is `null` for a note, for an entry with no line, and for a file the run changed too
+much to compare. It maps lines, not entries: entries on one line that the run split share the written
+line with the most words in common, and a deleted last property maps past its object. So it can point a
+few lines off (the next property, the line left behind). In those cases find the spot by its marker or by the code.
 
 ## 3. Judge every entry
 
@@ -95,16 +99,22 @@ one hop inside a file. Keep the change, adjust it, or replace it, and record why
   that reads the option is not seen. If one exists, restore the option or change that code with it.
   To keep correcting what the user types, use `valueParser(value, cellProperties)` (17.0+, converts the
   editor's value to the source value) or `valueSetter(value, row, column, cellMeta)` (16.1+, changes a
-  value before it is saved). A deletion prints the whole object again, so every line comment that trails
+  value before it is saved). Write one only when the project shows the correction it relied on;
+  otherwise tell the user what changed. A deletion prints the whole object again, so every line comment that trails
   a property of it moves to the line above, also with `--no-todo`. Put an `eslint-disable-line` or other
   same-line comment back on its line.
 - `numericFormat.culture` moved to `locale` can leave `numericFormat: {}`. In 18.x an empty object
   formats with the `Intl.NumberFormat` defaults (digit grouping on, three decimals), where 17.1 showed
   every decimal and no grouping. Add `useGrouping: false` and `maximumFractionDigits: 20` to keep the
-  17.1 output; the tool names them in a note and does not write them.
+  17.1 output; the tool names them in a `manual` entry after the move (when the column has no `pattern`)
+  and does not write them. A column whose `locale` differs from its `culture` is left for you: keep the
+  locale that printed the digits in 17.1, which was the `culture`, unless the user says otherwise.
+- A rewrite can make code run that threw before (a message that says the call threw on 17.x, such as
+  `18.0.0/core-undo-methods`). The code after that call in the same function never ran: list what it
+  does as a thing for the user to test.
 - `19.0.0/loading-without-dialog` adds `registerPlugin(Dialog)` before a `registerPlugin(Loading)`
   statement unless it is certain that the same file registers `Dialog` in time. It can add one where
-  `Dialog` is registered further down behind other code, or in another file. That is harmless (a plugin registered
+  `Dialog` is registered in another function, further down behind other code, or in another file. That is harmless (a plugin registered
   twice is ignored), so keep it or remove the duplicate. Its `manual` entries are for registrations it
   could not rewrite: search the project, and skip the step only when another file that loads before
   this grid is created registers `Dialog`, calls `registerAllPlugins()` or `registerAllModules()`, or
@@ -119,7 +129,9 @@ taken from the migration guide: it shows the shape to aim for, never the user's 
 are computed from the value at that spot (rules `18.0.0/numbro-pattern`, `18.0.0/moment-date-format`,
 `18.0.0/moment-time-format`, and the wrapper border width rules). They are never written to the file.
 Before you paste one, check the `locale` and currency it assumes against the app, and remember that
-18.0 date and time cells read ISO 8601 source data, so the data may need converting too. A comment
+18.0 date and time cells read ISO 8601 source data, so the data may need converting too, and app code
+that parses or formats those values in the old format with its own library is not changed: name it for
+the user. A comment
 line in a suggestion (`// Set locale: 'de-DE' on the column or the grid.`) is a step for you, not code
 to keep. In a number format, `roundingMode: 'halfCeil'` and `signDisplay: 'negative'` are there to
 print the digits Numbro printed (a negative tie rounds toward zero, and a value that rounds to zero
@@ -155,8 +167,9 @@ matter here. You can: mark each entry "applies" or "does not apply", using its `
 
 - `behavior`: search the project for what the `reason` names (a custom editor, a kept `tr` or `td`
   reference, a React or Angular wrapper, date cells in formulas). One that names a condition and no
-  feature (every grid, the theme, the text in a column) is a thing for the user to test, not a change.
-- `default`: a default changed. It applies when the project does not set that option.
+  feature (every grid, the theme, the text in a column) applies as a thing for the user to test, not a
+  code change.
+- `default`: a default changed. It applies when the project uses the feature and does not set the option.
 - `compiler`: the type check reports it. When the type check did not run, search for it yourself.
 - `deprecation`: it still works in this version. Tell the user; change it when the step is small.
 - `not-breaking`: a bug fix or a new option. No search.
@@ -165,10 +178,15 @@ matter here. You can: mark each entry "applies" or "does not apply", using its `
 `19.0.0/cell-change-listener` reports an `afterChange` or `beforeChangeRender` listener whose own
 parameters name `CellChange` (an `addHook()` listener annotated so still compiles in 19.0, and its row can
 be `null`). A listener typed through another name, typed in another file, written in plain JavaScript or
-bound in a template is not reported: search for those yourself (see `references/version-history.md`).
+bound in a template is not reported: search for those yourself, and import the type with
+`import type { AppliedCellChange } from 'handsontable';`.
 
 For the ones that apply, read the guide section at `guideUrl` (when you cannot open it, use
-`references/version-history.md`) and make the change or tell the user what to test. Do not paste the whole
+`references/version-history.md`) and make the change or tell the user what to test. A section that a rule
+covers is not listed even when the rule matches only part of it: in 19.0, `19.0.0/undo-false` reports only
+`undo: false` although undo works differently for every grid with it, and `19.0.0/browserslist-targets`
+reports nothing when the project has no Browserslist configuration although the minimum browsers rose for
+everyone. So also read the target version's list in `references/version-history.md`. Do not paste the whole
 list to the user.
 
 ## 5. Leave these decisions to the user
