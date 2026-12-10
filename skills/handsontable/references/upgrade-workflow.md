@@ -36,9 +36,8 @@ not present a hand migration as the codemod's result.
 2. **Dry run** (first command). Nothing is written. Tell the user the `counts` and the
    `from` and `to` versions before you apply anything.
 3. **Apply** (second command). Keep the `--report` file outside the git repository (`..` is still inside
-   it when the project is a subfolder), or the next run finds a dirty tree: it is a Markdown checklist
-   of the same entries, without `notAutomated`. A user who reads only that file never sees those changes,
-   so your summary must carry the ones that apply (section 4).
+   it when the project is a subfolder), or the next run finds a dirty tree. It is a Markdown checklist
+   of the same entries, and its last section, "Changes with no rule", lists the `notAutomated` changes.
 4. **Then:** install packages (the tool edits `package.json` and installs nothing), run the project's
    formatter (the tool does not format, and a rewritten object can print on more lines), then the type
    check and the tests. If one of them cannot run or does not exist here (no install, no network, no formatter, no test
@@ -50,7 +49,7 @@ not present a hand migration as the codemod's result.
 | --- | --- |
 | `--from <version>` | The version the project is on. Detected from `node_modules/handsontable`, then from `package.json`. Pass it when the tool asks, and on every re-run: the first run raised the range in `package.json`. |
 | `--to <version>` | Target version. Defaults to the newest released migration. |
-| `--only <ruleId>` | Run one rule; repeatable; a trailing `*` matches a prefix. |
+| `--only <ruleId>` | Run one rule; repeatable; a trailing `*` matches a prefix. The console and the report then leave out the changes with no rule; `--json` still lists them. |
 | `--list` | List the rules in the range and exit (`--list --json` for a document). |
 | `--aggressive` | Also rewrite settings objects found with medium confidence. Use it only after you have read the report of a normal run. |
 | `--no-todo` | Leave no `TODO(handsontable-codemod ...)` comments. The report is then the only record. |
@@ -68,15 +67,16 @@ Exit codes: `0` done (also when manual steps are left), `1` a file could not be 
 | Field | Meaning |
 | --- | --- |
 | `counts` | `changed`, `manual`, `review`, `warning`, `notes`, `filesChanged`; `marked` counts the `manual` entries that have a marker in the code and `markedReview` the `review` ones. |
-| `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `lines` (every line, when one entry stands for several matches), `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`, `before` can be missing) or `suggestions` (`[{ line, code }]`). An entry with `scope: "run"` is a note for the whole run, not a spot: `file` is `null`, `files` lists where it applies, and `counts.notes` counts it, and `counts.review` does not, whatever its `severity`. Read it once, and list it in your summary as a note, not as a spot to review. |
-| `notAutomated[]` | Sections of the migration guides in the range that no rule covers: `guideUrl` and `reason`. |
+| `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `lines` (every line, when one entry stands for several matches), `lineAfter` and `linesAfter` (the same spots in the file the run wrote), `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`, `before` can be missing) or `suggestions` (`[{ line, code }]`). An entry with `scope: "run"` is a note for the whole run, not a spot: `file` is `null`, `files` lists where it applies, and `counts.notes` counts it, and `counts.review` does not, whatever its `severity`. Read it once, and list it in your summary as a note, not as a spot to review. |
+| `notAutomated[]` | Sections of the migration guides in the range that no rule covers: `version`, `heading`, `guideUrl`, `kind`, `reason`, and `partial` (`true` when a rule covers part of the section and this entry is the rest). |
 | `skipped[]` | Files the run did not analyze: `file` and `reason`. |
 | `changes[]` | Dry run only: `{ file, diff }` for each file. |
 | `notes`, `error` | Notes about the run; the refusal or error message, or `null`. |
 
-A `line` is the line before the run. A real run adds one comment line per marker, so afterwards a spot
-sits lower by about the number of markers above it, which is many lines in a file with many findings.
-Find the spot by its marker or by the code.
+`line` and `lines` are lines of the file before the run, also in the console and the `--report` file. A
+real run adds marker lines and reprints code, so afterwards use `lineAfter`. It is `null` for a note, for
+an entry with no line, and for a file the run changed too much to compare: find that spot by its marker
+or by the code.
 
 ## 3. Judge every entry
 
@@ -95,7 +95,9 @@ one hop inside a file. Keep the change, adjust it, or replace it, and record why
   that reads the option is not seen. If one exists, restore the option or change that code with it.
   To keep correcting what the user types, use `valueParser(value, cellProperties)` (17.0+, converts the
   editor's value to the source value) or `valueSetter(value, row, column, cellMeta)` (16.1+, changes a
-  value before it is saved).
+  value before it is saved). A deletion prints the whole object again, so every line comment that trails
+  a property of it moves to the line above, also with `--no-todo`. Put an `eslint-disable-line` or other
+  same-line comment back on its line.
 - `numericFormat.culture` moved to `locale` can leave `numericFormat: {}`. In 18.x an empty object
   formats with the `Intl.NumberFormat` defaults (digit grouping on, three decimals), where 17.1 showed
   every decimal and no grouping. Add `useGrouping: false` and `maximumFractionDigits: 20` to keep the
@@ -148,17 +150,26 @@ imported from another file.
 
 ## 4. Work through `notAutomated`
 
-These are behavior changes that leave no pattern in code (editors, keyboard, wrappers, formulas). The codemod cannot tell whether they matter here. You can: for each entry, read its
-`reason`, then search the project for what it names (a custom editor, a kept `tr` or `td` reference, a
-React or Angular wrapper, date cells in formulas). Mark it "applies" or "does not
-apply". A `reason` that names a condition and no feature (every grid, the theme, the text in a column)
-is a thing for the user to test, not a code change. A `reason` that says the change breaks nothing
-needs no search. One that says the TypeScript compiler reports it needs none when the type check ran;
-when it did not run, search for it yourself. The compiler also misses an `addHook()` listener: one for
-`afterChange` or `beforeChangeRender` that annotates `CellChange[]` still compiles in 19.0, which passes
-`AppliedCellChange[]` (see `references/version-history.md`). For the ones that apply, read the guide section at
-`guideUrl` (when you cannot open it, use `references/version-history.md`) and make the change or tell
-the user what to test. Do not paste the whole list to the user.
+These are changes of the guides that leave no pattern the codemod can find. It cannot tell whether they
+matter here. You can: mark each entry "applies" or "does not apply", using its `kind`:
+
+- `behavior`: search the project for what the `reason` names (a custom editor, a kept `tr` or `td`
+  reference, a React or Angular wrapper, date cells in formulas). One that names a condition and no
+  feature (every grid, the theme, the text in a column) is a thing for the user to test, not a change.
+- `default`: a default changed. It applies when the project does not set that option.
+- `compiler`: the type check reports it. When the type check did not run, search for it yourself.
+- `deprecation`: it still works in this version. Tell the user; change it when the step is small.
+- `not-breaking`: a bug fix or a new option. No search.
+
+`partial: true` means a rule reported part of the section and this entry is the rest. Example:
+`19.0.0/cell-change-listener` reports an `afterChange` or `beforeChangeRender` listener whose own
+parameters name `CellChange` (an `addHook()` listener annotated so still compiles in 19.0, and its row can
+be `null`). A listener typed through another name, typed in another file, written in plain JavaScript or
+bound in a template is not reported: search for those yourself (see `references/version-history.md`).
+
+For the ones that apply, read the guide section at `guideUrl` (when you cannot open it, use
+`references/version-history.md`) and make the change or tell the user what to test. Do not paste the whole
+list to the user.
 
 ## 5. Leave these decisions to the user
 
@@ -181,9 +192,9 @@ The codemod never does them, and neither do you without asking:
 
 `git grep -n "TODO(handsontable-codemod"` lists what is left. Delete a marker when its step is done or
 its review is decided. A rule that deletes an option (`18.0.0/correct-format-removed`,
-`18.0.0/date-picker-config-removed`) leaves a marker too, although its entry is `changed` with
-`marker: false` and `counts.marked` leaves it out. So the count of markers in the code can be higher
-than `counts.marked`. A marker for a spot to review reads like one for
+`18.0.0/date-picker-config-removed`) leaves a marker too: its `changed` entry has `marker: true`, and
+neither `counts.marked` nor `counts.markedReview` counts it. So the code can hold more markers than the
+two counts add up to. A marker for a spot to review reads like one for
 a manual step: the report says which it is. No marker exists for a step in an HTML page, a template or
 `package.json`, for notes on the whole run, or for the rules `18.1.0/license-key-missing`,
 `18.1.0/synthetic-header-mousedown` and `18.1.0/column-move-hooks`. Those are in the report only, so

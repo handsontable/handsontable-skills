@@ -1,11 +1,12 @@
 // Checks that the output of @handsontable/codemod still has the shape the
 // handsontable skill describes. Called by codemod-contract.sh with:
-//   <skill dir> <run19.json> <run18.json> <list.json> <help.txt> <newest.json> <refusal.json>
+//   <skill dir> <run19.json> <run18.json> <list.json> <help.txt> <newest.json> <refusal.json> <report18.md>
 // The runs and the list are pinned to --to 19.0; newest.json is the rule list with no --to.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [skillDir, run19Path, run18Path, listPath, helpPath, newestPath, refusalPath] = process.argv.slice(2);
+const [skillDir, run19Path, run18Path, listPath, helpPath, newestPath, refusalPath, reportPath] =
+  process.argv.slice(2);
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 const run19 = readJson(run19Path);
 const run18 = readJson(run18Path);
@@ -13,6 +14,7 @@ const list = readJson(listPath);
 const help = readFileSync(helpPath, 'utf8');
 const newest = readJson(newestPath);
 const refusal = readJson(refusalPath);
+const report18 = readFileSync(reportPath, 'utf8');
 
 let failed = false;
 const check = (name, ok, detail = '') => {
@@ -22,7 +24,8 @@ const check = (name, ok, detail = '') => {
 const hasKeys = (object, keys) => keys.filter(key => !(key in object));
 
 const SEVERITIES = ['changed', 'manual', 'review', 'warning'];
-const ENTRY_KEYS = ['ruleId', 'severity', 'file', 'line', 'message', 'guideUrl', 'marker'];
+const ENTRY_KEYS = ['ruleId', 'severity', 'file', 'line', 'lineAfter', 'linesAfter', 'message', 'guideUrl', 'marker'];
+const KINDS = ['behavior', 'compiler', 'default', 'deprecation', 'not-breaking'];
 
 for (const [label, run] of [['18.1 to 19.0', run19], ['17.1 to 19.0', run18]]) {
   check(`${label}: schemaVersion is 1`, run.schemaVersion === 1, String(run.schemaVersion));
@@ -41,9 +44,13 @@ for (const [label, run] of [['18.1 to 19.0', run19], ['17.1 to 19.0', run18]]) {
   for (const severity of ['changed', 'manual']) {
     check(`${label}: has a "${severity}" entry`, run.entries.some(entry => entry.severity === severity));
   }
-  const gap = run.notAutomated?.[0];
-  check(`${label}: notAutomated entries carry guideUrl and reason`,
-    Boolean(gap && typeof gap.guideUrl === 'string' && typeof gap.reason === 'string'));
+  const badGap = (run.notAutomated ?? []).find(gap => typeof gap.guideUrl !== 'string'
+    || typeof gap.reason !== 'string' || !KINDS.includes(gap.kind) || !('heading' in gap));
+  check(`${label}: notAutomated entries carry guideUrl, heading, a known kind and reason`,
+    run.notAutomated?.length > 0 && !badGap, JSON.stringify(badGap));
+  const badAfter = (run.entries ?? []).find(entry =>
+    !(entry.lineAfter === null || Number.isInteger(entry.lineAfter)) || !Array.isArray(entry.linesAfter));
+  check(`${label}: lineAfter is a number or null, linesAfter an array`, !badAfter, JSON.stringify(badAfter));
   const change = run.changes?.[0];
   check(`${label}: a dry run lists { file, diff }`,
     Boolean(change && typeof change.file === 'string' && typeof change.diff === 'string'));
@@ -56,6 +63,12 @@ check('17.1 to 19.0: a whole-run note has scope "run", file null and files[]',
 check('18.1 to 19.0: every entry carries lines[]', run19.entries.every(entry => Array.isArray(entry.lines)));
 check('a refusal prints a document with exitCode 2 and an error',
   refusal.exitCode === 2 && typeof refusal.error === 'string');
+const deleted = run18.entries.find(entry => entry.ruleId === '18.0.0/correct-format-removed');
+check('17.1 to 19.0: the entry of a deleted option is "changed" with marker true',
+  deleted?.severity === 'changed' && deleted.marker === true, JSON.stringify(deleted));
+check('17.1 to 19.0: a partial notAutomated entry says partial: true',
+  run18.notAutomated.some(gap => gap.partial === true));
+check('the --report file closes with "Changes with no rule"', /^#+ Changes with no rule/m.test(report18));
 const skippedFile = run19.skipped?.[0];
 check('18.1 to 19.0: skipped[] lists { file, reason } for the Less file',
   Boolean(skippedFile && typeof skippedFile.file === 'string' && typeof skippedFile.reason === 'string'));
