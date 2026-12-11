@@ -187,7 +187,7 @@ We ship the skills in several forms because different agents and surfaces accept
 │   ├── plugin-version.sh         ← bumps / checks the plugin version (used by CI)
 │   ├── release-if-bumped.sh      ← tags + releases a skill whose version marker moved
 │   └── run-evals.sh              ← runs a skill's eval cases with and without the plugin
-├── tests/skill-scripts/          ← fixtures + run.sh for the handsontable helper scripts
+├── tests/skill-scripts/          ← fixtures, run.sh for the helper scripts, codemod-contract.sh for the upgrade workflow
 ├── evals/                        ← eval cases for `claude plugin eval` (see "Evals")
 └── .github/workflows/
     ├── dist-sync.yml             ← PRs: rebuild dist/*-rag.md + bump the plugin version, commit to the PR branch
@@ -197,12 +197,12 @@ We ship the skills in several forms because different agents and surfaces accept
     ├── hf-skill-release.yml      ← hyperformula: build zip + publish to npm on a tag
     ├── link-check.yml            ← weekly link check
     ├── plugin-check.yml          ← PRs, main, weekly: plugin loads in Claude Code; main: version moved with content
-    └── skill-scripts.yml         ← PRs, weekly: helper scripts still work against handsontable@latest and 18.1.0
+    └── skill-scripts.yml         ← PRs, weekly: helper scripts work against handsontable@latest and 18.1.0; the codemod matches the skill
 ```
 
 ### Helper scripts in the handsontable skill
 
-`skills/handsontable/scripts/` holds four zero-dependency Node.js scripts. They ship inside the skill, and
+`skills/handsontable/scripts/` holds two zero-dependency Node.js scripts. They ship inside the skill, and
 `SKILL.md` tells the agent to run them rather than reason through the same checks in prose. Each one reads
 what it checks against (option names, hooks, cell types, license states) from the `handsontable` package
 installed in the user's project, so the answers match that exact version.
@@ -211,8 +211,6 @@ installed in the user's project, so the answers match that exact version.
 | --- | --- |
 | `validate-settings.mjs` | Checks a settings object (JSON or an ES module) for unknown options with did-you-mean suggestions, removed options and hooks, misplaced hooks, unknown cell types, and 18.x format changes. |
 | `license-doctor.mjs` | Classifies a license key with the installed version's own classifier (18.1+) and says whether it blocks the grid. |
-| `migrate-v18.mjs` | Lists every change needed to move to 18.x with file:line and guide links; `--write` applies the mechanical ones. |
-| `migrate-v19.mjs` | The same for the move from 18.1 to 19.0, with a separate "Review" group for behavior changes that may need no code change. |
 
 Because the scripts read package internals (`dataMap/metaManager/metaSchema.js`, `core/hooks/constants.js`,
 `helpers/mixed.js`), `skill-scripts.yml` runs `tests/skill-scripts/run.sh` weekly against `handsontable@latest`
@@ -221,6 +219,19 @@ and opens an issue if a release moves them. Run it locally with `./tests/skill-s
 When a release changes license behavior, also update the per-state explanations (`STATE_INFO`) in
 `license-doctor.mjs`. Whether a state blocks is read live from the package, but that wording is copied from
 the 18.1.2 source and nothing checks it automatically.
+
+### The upgrade workflow and the codemod
+
+The skill holds no migration rules of its own. For an upgrade it tells the agent to run
+`@handsontable/codemod` from the [Handsontable repository](https://github.com/handsontable/handsontable/tree/develop/codemod),
+and `skills/handsontable/references/upgrade-workflow.md` teaches the agent how to treat the report: audit
+the rewrites, finish the manual steps, decide the spots to review, and check the changes no rule covers.
+
+The package is not on npm yet, so the skill runs it from the `develop` branch. That branch moves, so
+`tests/skill-scripts/codemod-contract.sh` runs the codemod on the fixtures and fails when the JSON fields,
+the flags, or a rule id the skill names no longer exist. It runs on PRs and weekly, and a failed weekly run
+opens an issue. When the package is published to npm, replace the GitHub command in `upgrade-workflow.md`
+and in that script with the npm one, pinned to a version.
 
 ## Building artifacts
 
@@ -263,6 +274,12 @@ details that `SKILL.md` leaves to `references/`: the formula bar keys, the DataP
 `fetchRows` result, why the "Powered by" bar shows, and that 19.0 removes a hook set to `null`. A
 broken or unread reference file then fails the gate too.
 
+The `migrate-codemod-report` case tests the upgrade workflow without running anything: its prompt holds a
+project after a codemod run and the real `--json` report of that run, and the answer has to replace a
+rewrite that is wrong for the project, decide the spots to review, and find the change no rule covers.
+The report's line numbers are those of the files before the run. To refresh the case after the codemod
+changes, run the codemod on the two files again and paste its output.
+
 Each case is `evals/<case>/prompt.md` (the question, its limits, `tags: [<skill>]`) plus
 `graders/*.md`. Graders are `regex` checks on the answer, one short `llm` rubric, and a
 `tool_used: Skill` check that only reports whether the skill fired (it is not scored). Check every
@@ -283,7 +300,7 @@ HT_EVAL_ABLATION=none ./scripts/run-evals.sh handsontable  # with-skill arm only
 
 The script pins the model under test and the judge model, and fails when a case's with-skill score is
 below 0.8. `HT_EVAL_*` variables override the defaults (see the script header). A full handsontable run
-is 13 cases × 3 runs × 2 arms, about 78 agent runs. Results and an HTML report go to `evals/results/`
+is 14 cases × 3 runs × 2 arms, about 84 agent runs. Results and an HTML report go to `evals/results/`
 (gitignored).
 
 Both release workflows call `evals.yml` before they publish, so a tag whose skill falls below the

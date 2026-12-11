@@ -11,15 +11,14 @@ name: handsontable
 description: >
   Use this skill whenever the user asks about Handsontable DataGrid — a JavaScript data grid component with
   spreadsheet-like UX. Triggers include: mentions of "handsontable", "HotTable", "data grid",
-  "@handsontable/react-wrapper", spreadsheet component in React/Angular/Vue, HyperFormula formulas
-  inside a grid, cell types (dropdown, checkbox, date, numeric) in a grid context, or questions
-  about Handsontable theming, plugins, hooks, configuration options, or column/row features. Also
-  trigger when the user wants to add an editable spreadsheet-like table to a web app, or asks about
-  copy/paste, sorting, filtering, frozen rows/columns, merged cells, or context menus in a grid.
-  This skill covers Handsontable DataGrid used with any framework (React, Angular, Vue 3, vanilla JS) and
-  HyperFormula as the Formulas plugin engine inside Handsontable DataGrid. Do NOT use this skill for
-  headless/standalone HyperFormula usage without Handsontable DataGrid — that is covered by the separate
-  "hyperformula" skill.
+  "@handsontable/react-wrapper", a spreadsheet component in React/Angular/Vue, HyperFormula formulas inside
+  a grid, cell types (dropdown, checkbox, date, numeric), or questions about theming, plugins, hooks,
+  options, copy/paste, sorting, filtering, frozen rows/columns, merged cells, or context menus in a grid.
+  Also trigger when the user wants an editable spreadsheet-like table in a web app, or upgrades between
+  Handsontable versions (a migration, breaking changes, a `@handsontable/codemod` report to finish).
+  Covers Handsontable DataGrid with any framework (React, Angular, Vue 3, vanilla JS) and HyperFormula as
+  the Formulas plugin engine inside it. Do NOT use this skill for headless/standalone HyperFormula usage
+  without Handsontable DataGrid — that is covered by the separate "hyperformula" skill.
 ---
 
 # Handsontable DataGrid
@@ -53,7 +52,7 @@ relevant one before writing code in its area:
 - `references/version-history.md` — breaking changes and new features of v17.0, v17.1, v18.0,
   v18.1.x and v19.0. **Read it before any upgrade, migration, or "what changed" answer**, when
   the user is on a version older than 19.0, and for the wrapper border or date, time and number
-  format details.
+  format details. To upgrade a project's code, read `references/upgrade-workflow.md` (the codemod) too.
 - `references/licensing.md` — license kinds, plans, which keys block the grid, expiry, tiers, and the
   Angular `NON_COMMERCIAL_LICENSE` constant. Read it for any license key or lock-screen question.
 - `references/installation.md` — vanilla JS (npm and CDN), Angular, and Vue 3 setup.
@@ -495,9 +494,18 @@ something from scratch: https://handsontable.com/docs/react-data-grid/recipes/
 
 ---
 
+## Upgrading a Project Between Versions
+
+Do not start by editing code by hand. Run `@handsontable/codemod`, the migration CLI from the Handsontable
+repository (projects on 16.1 or later): it rewrites what is certain and reports the rest. Then judge its report
+against the whole project: audit the rewrites and replace one the project proves wrong, finish the manual steps,
+decide the spots to review, and check the changes no rule covers. **Read `references/upgrade-workflow.md` before
+you run it or act on a report**: the command, what to tell the user about the code it downloads, how to treat
+each kind of entry, and what to do when the tool cannot run.
+
 ## Helper Scripts (run these instead of reasoning)
 
-Four zero-dependency Node.js scripts ship in this skill's folder, under `scripts/`. Call them by their
+Two zero-dependency Node.js scripts ship in this skill's folder, under `scripts/`. Call them by their
 full path (`node <this skill's folder>/scripts/<name>.mjs`) with the user's project root as the working
 directory, or pass `--project <dir>`. They read option names, hook names, cell types and license states
 from the **installed** `handsontable` package, so their answers match the user's exact version. Prefer
@@ -507,20 +515,12 @@ them over judging from memory, and quote their output.
 | --- | --- | --- |
 | `validate-settings.mjs <settings file>` (`.json`, or an `.mjs` that exports the object) | Checking a settings object: typos with did-you-mean (`notifications` → `notification`), removed options and hooks, hooks set per column, unknown cell types, Numbro `numericFormat`, string `dateFormat`/`timeFormat` on 18.x, missing `licenseKey` | 1 on errors |
 | `license-doctor.mjs --key-file <file>` (or the `HANDSONTABLE_LICENSE_KEY` env var, or `--stdin`) | "Will this key block the grid?" — prints the state the installed version assigns (`missing`, `invalid`, `trial_hard_stop`, `release_expired`, …) and whether it blocks; flags pasted whitespace, quotes, typographic dashes, HyperFormula keys, and the `non-commercial-and-evaluation` key that v19.0 removed. Needs 18.1+ installed; to preview an upgrade, `npm i --prefix /tmp/ht-next handsontable@latest` and pass `--ht-dir /tmp/ht-next/node_modules/handsontable` | 1 if it blocks |
-| `migrate-v18.mjs [path] --project <dir>` | Upgrading to 18.x: lists every file:line to change with the migration-guide link. `--write` applies the mechanical fixes (`handsontable/common` imports, `--ht-wrapper-border-radius`, `wrapperBorderRadius`; `correctFormat` lines only once 18.x is installed). Top-level `build/`, `dist/`, `out/`, `coverage/`, `vendor/` are skipped and listed; unknown flags are rejected | 1 if manual items remain |
-| `migrate-v19.mjs [path] --project <dir>` | Upgrading from 18.1 to 19.0: lists every file:line with the migration-guide link, in two groups. "Needs a manual change" is code that stops working or is deprecated (the removed `non-commercial-and-evaluation` key, removed methods and types, `registerPlugin(Loading)` without `Dialog`, icon `::before` / `::after` selectors, `spliceCol()` / `spliceRow()`, the package versions, Browserslist targets below the 19.0 minimum). "Review" is behavior to check (`height: 'auto'`, `rowHeights`, array or function `colWidths`, a `beforeInit` in settings, `colToProp()` / `propToCol()`, custom editors, `dropdown` with `strict: false`, an `sr-SP` string outside the `language` option) and does not set the exit code. `--write` renames `columnHeaders` to `colHeaders` in an export call and, once 19.x is installed, `sr-SP` to `sr-Latn-RS` in the `language` option and `languages/sr-SP` paths, and `srSP` to `srLatnRS` where it is imported from `handsontable/i18n` | 1 if manual items remain |
 
-All four accept `--json`. Pass a real license key through `--key-file` or the env var (e.g. from the
+Both accept `--json`. Pass a real license key through `--key-file` or the env var (e.g. from the
 user's `.env`), not `--key`, so it stays out of the command line and the transcript. The license doctor
-never prints the full key.
-
-`migrate-v19.mjs` finds code patterns only. Many 19.0 changes show at run time (undo and redo, editors,
-wrapper re-renders), so after it runs, also work through the v19.0 section of `references/version-history.md` and the
-migration guide. It does not check code in inline `<script>` elements of `.html` files (for example a CDN page), so
-review those by hand. A `beforeInit` in settings is listed under Review, which does not set the exit code,
-but if it reads the grid it throws in 19.0 and the grid never finishes building. A project older than 18.x runs `migrate-v18.mjs` first. v19.0+ also ships its own runtime check,
-`validateSettings()` from `handsontable/settingsSchema`, which returns `{ valid, problems }` for a settings
-object without applying it (guide: https://handsontable.com/docs/react-data-grid/validate-settings/).
+never prints the full key. v19.0+ also ships its own runtime check, `validateSettings()` from
+`handsontable/settingsSchema`, which returns `{ valid, problems }` for a settings object without applying it
+(guide: https://handsontable.com/docs/react-data-grid/validate-settings/).
 
 ## Common Pitfalls
 
@@ -553,8 +553,7 @@ skill's folder.
 **Before answering any upgrade, migration, or "what changed in vX" question — and whenever the user is
 on a version older than 19.0 — read `references/version-history.md`.** It has a selection of the
 breaking changes and new features of v17.0, v17.1, v18.0, v18.1.x, and v19.0, with the
-migration-guide links. For code, also run
-`migrate-v18.mjs` / `migrate-v19.mjs` (Helper Scripts above).
+migration-guide links. To change a project's code, run the codemod ("Upgrading a Project Between Versions").
 
 What breaks in each release, in one line:
 
@@ -1470,7 +1469,7 @@ Docs: https://handsontable.com/docs/react-data-grid/recipes/import-export/export
 
 ## Undo/redo with a custom UI
 
-Enable with `undoRedo: true`, drive it via `getPlugin('undoRedo')`, keep button state in sync
+It is on by default (the option is `undo`, default `true`); drive it via `getPlugin('undoRedo')`, keep button state in sync
 from hooks:
 
 ```typescript
@@ -2549,7 +2548,12 @@ v18 rewrote the core from JavaScript (with hand-maintained `.d.ts` files) to nat
 | `handsontable/common` subpath | exists (undocumented) | **removed** — import from `handsontable` instead |
 | Renderer/editor/validator params | loosely typed | strengthened to the real `CellProperties` |
 
-No public types were renamed or removed — v18's surface is a superset of v17's.
+v18 also removed types: 4 of the 13 that `handsontable/common` exported (`SimpleCellCoords`,
+`NumericFormatOptions`, `NumbroFormatOptions`, `LabelOptions`), 109 types of the plugin entry points
+(`handsontable/plugins/<name>`, among them `Settings` and `DetailedSettings`), and 23 type paths of the
+`Handsontable` namespace (`Handsontable.CellCoords` as a type annotation no longer compiles). The
+replacements are in the migration guide, steps 1, 8 and 9:
+https://handsontable.com/docs/react-data-grid/migration-from-17.1-to-18.0/
 
 ## Import idioms
 
@@ -2571,8 +2575,9 @@ types-only** (no runtime entry) — use it only with `import type`. In v18 it is
 import type { GridSettings, CellProperties } from 'handsontable/settings'; // import type only in v17
 ```
 
-Migrating v17 → v18: any `from 'handsontable/common'` import must become `from 'handsontable'`
-(same type names; the subpath was removed).
+Migrating v17 → v18: a `from 'handsontable/common'` import becomes `from 'handsontable'` for the types
+that remain (the subpath was removed). `ColumnDataGetterSetterFunction` comes from
+`handsontable/settings`, and the four removed types above have no import.
 
 ---
 
@@ -2923,6 +2928,238 @@ Or locally: `node_modules/handsontable/*.d.ts` in any project with Handsontable 
 
 ---
 
+## skills/handsontable/references/upgrade-workflow.md
+
+# Upgrade Workflow: Run the Codemod, Then Judge Its Report
+
+An upgrade has two layers. `@handsontable/codemod` is the deterministic one: it rewrites what is certain
+and reports everything else. You are the second one. The codemod reads one file at a time, has no type
+information, and never guesses, so its output is a starting point that you check against the whole
+project, finish, and correct where the project shows that a change is wrong.
+
+The per-version change lists are in `references/version-history.md`.
+
+## 1. Run it
+
+The package is not on npm yet, so run it from the `develop` branch of the Handsontable repository, in the
+project root. It needs network access, Node.js 20+, and a project on 16.1 or later.
+
+```bash
+CODEMOD='github:handsontable/handsontable#develop&path:/codemod'
+REPORT="${TMPDIR:-/tmp}/handsontable-migration.md"   # outside the repository
+npx -y pnpm@10 dlx "$CODEMOD" migrate --dry-run --json                 # preview, writes nothing
+npx -y pnpm@10 dlx "$CODEMOD" migrate --json --report "$REPORT"        # apply
+```
+
+**Before the first run, tell the user what it does.** `npx` fetches pnpm, and pnpm fetches the `codemod/`
+directory of `github.com/handsontable/handsontable` with its dependencies and runs it locally (npm cannot
+install the package from the repository). The tool itself makes no network request, starts no program but
+`git`, reads the project files as text without running them, and writes only the files it migrates and the
+report.
+
+**If it cannot be fetched or run** (offline, a blocked registry or GitHub, Node.js below 20), say so, and
+migrate by hand from `references/version-history.md` and the migration guide. Never skip it silently, and do
+not present a hand migration as the codemod's result.
+
+1. **Start from a clean git tree.** The tool refuses to write when `git status` shows changes (untracked
+   files count), so the migration is one diff the user can review and revert. Commit first, and commit
+   the first run before a second one (`--aggressive`, `--only`). Use `--allow-dirty` only when the user
+   asks for it. Outside a git repository the tool only warns before it writes, so there is no diff to
+   review or revert: tell the user.
+2. **Dry run** (first command). Nothing is written. Tell the user the `counts` and the
+   `from` and `to` versions before you apply anything.
+3. **Apply** (second command). Keep the `--report` file outside the git repository, or the next run
+   finds a dirty tree; tell the user where it is. It is a Markdown checklist
+   of the same entries, and its last section, "Changes with no rule", lists the `notAutomated` changes.
+4. **Then:** install packages (the tool edits `package.json` and installs nothing), run the project's
+   formatter (the tool does not format, and a rewritten object can print on more lines), then the type
+   check and the tests. The JSON document goes to standard output and the tool's notes to standard
+   error. If one of them cannot run or does not exist here (no install, no network, no formatter, no test
+   script), say
+   which, and report the upgrade as not verified by it. Never write "it compiles" or "tests pass" for a
+   check you did not run.
+
+| Flag | Use |
+| --- | --- |
+| `--from <version>` | The version the project is on. Detected from `node_modules/handsontable`, then from `package.json`. Pass it when the tool asks, and on every re-run: the first run raised the range in `package.json`. |
+| `--to <version>` | Target version. Defaults to the newest released migration. |
+| `--only <ruleId>` | Run one rule; repeatable; a trailing `*` matches a prefix. The console and the report then leave out the changes with no rule; `--json` still lists them. |
+| `--list` | List the rules in the range and exit (`--list --json` for a document). |
+| `--aggressive` | Also rewrite settings objects found with medium confidence. Use it only after you have read the report of a normal run. |
+| `--no-todo` | Leave no `TODO(handsontable-codemod ...)` comments. The report is then the only record. |
+| `--include-draft` | Include a migration that is still a draft (the next major). Its rules can change before the release. |
+| `--allow-uncovered` | Run on a project older than 16.1. The report then starts with the guides the tool does not cover. |
+
+Covered migrations: 16.1 to 17.0, 17.x to 18.0, 18.0 to 18.1, 18.1 to 19.0, chained in one run. A project
+older than 16.1 stops with exit code 2 and names the earlier migration guides: follow those first.
+
+Exit codes: `0` done (also when manual steps are left), `1` a file could not be read, parsed or written
+(the other files are migrated), `2` a usage error or a refusal. On `1` or `2`, read the `error` field.
+
+## 2. Read the JSON document
+
+| Field | Meaning |
+| --- | --- |
+| `counts` | `changed`, `manual`, `review`, `warning`, `notes`, `filesChanged`; `marked` counts the `manual` entries that have a marker in the code and `markedReview` the `review` ones. |
+| `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `lines` (every line, when one entry stands for several matches), `lineAfter` and `linesAfter` (the same spots in the file the run wrote), `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`, `before` can be missing) or `suggestions` (`[{ line, code }]`). An entry with `scope: "run"` is a note for the whole run, not a spot: `file` is `null`, `files` lists where it applies, and `counts.notes` counts it, and `counts.review` does not, whatever its `severity`. Read it once, and list it in your summary as a note, not as a spot to review. |
+| `notAutomated[]` | Sections of the migration guides in the range that no rule covers: `version`, `guide` (the anchor), `heading` (or `title` when `heading` is `null`), `guideUrl`, `kind`, `reason`, and `partial` (`true` when a rule covers part of the section and this entry is the rest). |
+| `skipped[]` | Files the run did not analyze: `file` and `reason`. |
+| `changes[]` | Dry run only: `{ file, diff }` for each file. |
+| `notes`, `error` | Notes about the run; the refusal or error message, or `null`. |
+
+`line` and `lines` are lines of the file before the run, also in the console and the `--report` file. A
+real run adds marker lines and reprints code, so afterwards use `lineAfter`, and check that the code
+there is the spot. It is `null` for a note, for an entry with no line, and for a file the run changed too
+much to compare. It maps lines, not entries: entries on one line that the run split share the written
+line with the most words in common, and a deleted last property maps past its object. So it can point a
+few lines off (the next property, the line left behind). In those cases find the spot by its marker or by the code.
+
+## 3. Judge every entry
+
+**`changed`: audit it, do not trust it blindly.** Read the diff of each one and search the project for
+what the tool could not see: it does not follow a settings object across files, and it follows a name
+one hop inside a file. Keep the change, adjust it, or replace it, and record why. Cases to check:
+
+- `19.0.0/col-widths-null` turns `colWidths: null` into `colWidths: 50`. A `modifyColWidth` callback or a
+  `getColWidth()` read in another file got `null` in 18.1 and gets `50` now, so a `width === null`
+  branch there stops running. If the project has one for the same grid, the rewrite is wrong for it:
+  drop the `50` and test `width == null` in the callback (19.0 passes `undefined`). Where the tool
+  could not rewrite, the same rule is a `review` entry: set `50` to keep the 18.1 width, unless such a
+  callback or the project shows that the column should size itself.
+- `18.0.0/correct-format-removed` deletes `correctFormat` (and a sibling rule deletes `datePickerConfig`)
+  because the built-in cell types ignore them. A custom validator, editor or renderer in another file
+  that reads the option is not seen. If one exists, restore the option or change that code with it.
+  To keep correcting what the user types, use `valueParser(value, cellProperties)` (17.0+, converts the
+  editor's value to the source value) or `valueSetter(value, row, column, cellMeta)` (16.1+, changes a
+  value before it is saved). Write one only when the project shows the correction it relied on;
+  otherwise tell the user what changed. A deletion prints the whole object again, so every line comment that trails
+  a property of it moves to the line above, also with `--no-todo`. Put an `eslint-disable-line` or other
+  same-line comment back on its line.
+- `numericFormat.culture` moved to `locale` can leave `numericFormat: {}`. In 18.x an empty object
+  formats with the `Intl.NumberFormat` defaults (digit grouping on, three decimals), where 17.1 showed
+  every decimal and no grouping. Add `useGrouping: false` and `maximumFractionDigits: 20` to keep the
+  17.1 output; the tool names them in a `manual` entry after the move (when the column has no `pattern`)
+  and does not write them. A column whose `locale` differs from its `culture` is left for you: keep the
+  locale that printed the digits in 17.1, which was the `culture`, unless the user says otherwise.
+- A rewrite can make code run that threw before (a message that says the call threw on 17.x, such as
+  `18.0.0/core-undo-methods`). The code after that call in the same function never ran: list what it
+  does as a thing for the user to test.
+- `19.0.0/loading-without-dialog` adds `registerPlugin(Dialog)` before a `registerPlugin(Loading)`
+  statement unless it is certain that the same file registers `Dialog` in time. It can add one where
+  `Dialog` is registered in another function, further down behind other code, or in another file. That is harmless (a plugin registered
+  twice is ignored), so keep it or remove the duplicate. Its `manual` entries are for registrations it
+  could not rewrite: search the project, and skip the step only when another file that loads before
+  this grid is created registers `Dialog`, calls `registerAllPlugins()` or `registerAllModules()`, or
+  imports the full `handsontable` package. When you cannot tell, do the step.
+- A type rename to a type of another shape is applied, with one note for the whole run that says what
+  changed in the shape. Check the code that builds or reads that type.
+- A default import can become unused after a rewrite; the tool keeps it in case it has side effects.
+  Remove the imports and constants that your own edits leave unused.
+
+**`manual`: the code stops working, throws, is removed or is deprecated. Change it.** `example` is
+taken from the migration guide: it shows the shape to aim for, never the user's code. `suggestions`
+are computed from the value at that spot (rules `18.0.0/numbro-pattern`, `18.0.0/moment-date-format`,
+`18.0.0/moment-time-format`, and the wrapper border width rules). They are never written to the file.
+Before you paste one, check the `locale` and currency it assumes against the app, and remember that
+18.0 date and time cells read ISO 8601 source data, so the data may need converting too, and app code
+that parses or formats those values in the old format with its own library is not changed: name it for
+the user. A comment
+line in a suggestion (`// Set locale: 'de-DE' on the column or the grid.`) is a step for you, not code
+to keep. In a number format, `roundingMode: 'halfCeil'` and `signDisplay: 'negative'` are there to
+print the digits Numbro printed (a negative tie rounds toward zero, and a value that rounds to zero
+shows no minus sign), and `useGrouping` is always set because locales differ on grouping a four-digit
+number. Keep the three unless the user wants the `Intl.NumberFormat` defaults. A spot
+without a suggestion still needs the manual step. Open `guideUrl` when the message is not enough, and
+before you write a replacement type that a message names: check that it fits the value in the code.
+
+**`review`: the behavior changed and the code may already be right.** Decide from the project (a
+comment, a test, how the value is used), then either change the code or leave it. Leaving it is a
+valid result. Say which one you chose and why.
+
+**`warning`: the tool left something undone.** Three kinds, each named in the `message`:
+
+- A file or block it did not analyze, also listed in `skipped[]` with the `reason`: for example Less,
+  Stylus, Sass and PostCSS files, Vue `<style>` blocks in those languages, Svelte, Astro and MDX files,
+  HTML pages with inline scripts that use Handsontable, files that are too large or not UTF-8, symbolic
+  links. Apply the rules there by hand.
+- A file it failed on and left unchanged (`parse-error`, `transform-error`, `read-error`, `write-error`;
+  the run exits with 1). Fix the cause and run again, or migrate that file by hand.
+- A `package.json` whose `handsontable` range is below `--from`: it was not raised, and the message
+  names the `--from` to run on that package.
+
+Templates (the `<template>` of a Vue file, Angular and HTML templates) are read but never rewritten:
+their findings are ordinary `manual` and `review` entries without a marker. A Vue `<script>` and a CSS or
+SCSS `<style>` block are rewritten and marked like any other file. Not seen at all: `angular.json` style entries and a `cells` function
+imported from another file.
+
+## 4. Work through `notAutomated`
+
+These are changes of the guides that leave no pattern the codemod can find. It cannot tell whether they
+matter here. You can: mark each entry "applies" or "does not apply", using its `kind`:
+
+- `behavior`: search the project for what the `reason` names (a custom editor, a kept `tr` or `td`
+  reference, a React or Angular wrapper, date cells in formulas). One that names a condition and no
+  feature (every grid, the theme, the text in a column) applies as a thing for the user to test, not a
+  code change.
+- `default`: a default changed. It applies when the project uses the feature and does not set the option.
+- `compiler`: the type check reports it. When the type check did not run, search for it yourself.
+- `deprecation`: it still works in this version. Tell the user; change it when the step is small.
+- `not-breaking`: a bug fix or a new option. No search.
+
+`partial: true` means a rule reported part of the section and this entry is the rest, so it can apply
+even when the rule found nothing. In 19.0: `19.0.0/undo-false` reports only `undo: false`, while undo
+works differently for every grid with the plugin on; `19.0.0/browserslist-targets` reads only a
+Browserslist configuration, while the minimum browsers rose for every project. And
+`19.0.0/cell-change-listener` reports an `afterChange` or `beforeChangeRender` listener whose own
+parameters name `CellChange` (an `addHook()` listener annotated so still compiles in 19.0, and its row can
+be `null`). A listener typed through another name, typed in another file, written in plain JavaScript or
+bound in a template is not reported: search for those yourself, and import the type with
+`import type { AppliedCellChange } from 'handsontable';`.
+
+For the ones that apply, read the guide section at `guideUrl` (when you cannot open it, use
+`references/version-history.md`) and make the change or tell the user what to test. Do not paste the whole list
+to the user.
+
+## 5. Leave these decisions to the user
+
+The codemod never does them, and neither do you without asking:
+
+- **License key.** It never inserts or changes one. Do not invent a key, and do not leave the removed
+  `non-commercial-and-evaluation` key in the code you hand back: 19.0 blocks the grid with it. Put the
+  placeholder line `// licenseKey: 'your-license-key'` there, say that the grid stays blocked until the
+  user sets a key, and explain the options in `references/licensing.md`. Among JSX props the
+  placeholder is `/* licenseKey="your-license-key" */`; `{/* ... */}` is a syntax error there. Leave
+  any other value as it is and name it in your summary. Keep the marker of this entry as the tool wrote it.
+- **Sanitizer.** It reports grids that pass HTML to a surface that 18.0 stopped sanitizing. The user
+  picks the sanitizer.
+- **Browser targets.** It reports Browserslist queries below the 19.0 minimums and never edits them.
+- **`peerDependencies`, `overrides`, `resolutions`, pnpm catalog entries, CDN URLs.** Reported, not
+  edited. When a `manual` entry asks for a new package, add it in the range style the project uses and
+  say so.
+
+## 6. Clear the markers
+
+`git grep -n "TODO(handsontable-codemod"` lists what is left. Delete a marker when its step is done or
+its review is decided. A rule that deletes an option (`18.0.0/correct-format-removed`,
+`18.0.0/date-picker-config-removed`) leaves a marker too: its `changed` entry has `marker: true`, and
+neither `counts.marked` nor `counts.markedReview` counts it. So the code can hold more markers than the
+two counts add up to. A marker for a spot to review reads like one for
+a manual step: the report says which it is. No marker exists for a step in an HTML page, a template or
+`package.json`, for notes on the whole run, or for the rules `18.1.0/license-key-missing`,
+`18.1.0/synthetic-header-mousedown` and `18.1.0/column-move-hooks`. Those are in the report only, so
+work from the `entries` list, not from the markers alone.
+
+## 7. Report to the user
+
+Close with a short summary in this order: what the codemod rewrote and you kept; rewrites you changed
+or replaced, each with its reason; manual steps you completed; spots to review and your decision for
+each; `notAutomated` changes that apply; what waits for the user's decision (section 5) or for a test
+in the browser. Do not call the upgrade done while a `manual` entry is open, with one exception: an entry
+that waits for the user's decision (section 5) is reported as pending, and the upgrade as complete except
+for it. Keep the marker of a pending entry in the code.
+
+---
+
 ## skills/handsontable/references/version-history.md
 
 # Version History (v17.0 – v19.0)
@@ -2932,8 +3169,8 @@ first. The lists are a selection: for anything not on
 them, read the migration guide where one is linked. Docs for one version live under
 `/docs/<version>/react-data-grid/` (for example `/docs/17.0/react-data-grid/`).
 
-For code changes, also run the codemods described under Helper Scripts in `SKILL.md`:
-`migrate-v18.mjs` for an upgrade to 18.x, then `migrate-v19.mjs` for 18.1 to 19.0.
+To change a project's code, run the codemod as `SKILL.md` describes ("Upgrading a Project Between
+Versions") and treat its report as `references/upgrade-workflow.md` says.
 
 ## v19.0 Breaking Changes (November 2026)
 

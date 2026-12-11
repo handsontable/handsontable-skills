@@ -468,7 +468,7 @@ Docs: https://handsontable.com/docs/react-data-grid/recipes/import-export/export
 
 ## Undo/redo with a custom UI
 
-Enable with `undoRedo: true`, drive it via `getPlugin('undoRedo')`, keep button state in sync
+It is on by default (the option is `undo`, default `true`); drive it via `getPlugin('undoRedo')`, keep button state in sync
 from hooks:
 
 ```typescript
