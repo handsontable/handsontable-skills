@@ -6,7 +6,7 @@ max_turns: 15
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 
-I ran the Handsontable codemod on our notes board to go from 18.1 to 19.0, and committed nothing yet. Below are our two source files as they are after the run, and the `--json` report (I cut `notAutomated` down to 4 of its 29 entries to keep this short). Finish the migration: show me the final code for both files, and tell me what you decided for each entry and what is left for me.
+I ran the Handsontable codemod on our notes board to go from 18.1 to 19.0, and committed nothing yet. Below are our two source files as they are after the run, and the `--json` report (I cut `notAutomated` down to 4 of its 31 entries to keep this short). Finish the migration: show me the final code for both files, and tell me what you decided for each entry and what is left for me.
 
 `src/grid.js`
 

@@ -19,6 +19,8 @@ trap 'rm -rf "$WORK"' EXIT
 
 # The command must be the one the skill gives.
 CODEMOD='github:handsontable/handsontable#develop&path:/codemod'
+# pnpm dlx keeps a fetched package for a day; take the current develop every time.
+export npm_config_dlx_cache_max_age=0
 grep -qF "CODEMOD='$CODEMOD'" "$SKILL/references/upgrade-workflow.md" \
   || { echo "FAIL  upgrade-workflow.md no longer holds CODEMOD='$CODEMOD'"; exit 1; }
 # run <output file> <codemod arguments...>: a fetch error or a refusal is reported as such, with the

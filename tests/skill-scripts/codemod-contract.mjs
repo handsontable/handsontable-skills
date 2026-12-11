@@ -66,8 +66,11 @@ check('a refusal prints a document with exitCode 2 and an error',
 const deleted = run18.entries.find(entry => entry.ruleId === '18.0.0/correct-format-removed');
 check('17.1 to 19.0: the entry of a deleted option is "changed" with marker true',
   deleted?.severity === 'changed' && deleted.marker === true, JSON.stringify(deleted));
-check('17.1 to 19.0: a partial notAutomated entry says partial: true',
-  run18.notAutomated.some(gap => gap.partial === true));
+for (const guide of ['undo-and-redo-restore-a-recorded-state', 'the-minimum-browser-versions-are-higher',
+  'a-change-that-waits-for-its-validator-stays-on-its-record']) {
+  check(`18.1 to 19.0: the ${guide} section has a partial notAutomated entry`,
+    run19.notAutomated.some(gap => gap.guide === guide && gap.partial === true));
+}
 check('the --report file closes with "Changes with no rule"', /^#+ Changes with no rule/m.test(report18));
 const skippedFile = run19.skipped?.[0];
 check('18.1 to 19.0: skipped[] lists { file, reason } for the Less file',
