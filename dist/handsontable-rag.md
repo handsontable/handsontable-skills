@@ -3106,7 +3106,10 @@ matter here. You can: mark each entry "applies" or "does not apply", using its `
 - `deprecation`: it still works in this version. Tell the user; change it when the step is small.
 - `not-breaking`: a bug fix or a new option. No search.
 
-`partial: true` means a rule reported part of the section and this entry is the rest. Example:
+`partial: true` means a rule reported part of the section and this entry is the rest, so it can apply
+even when the rule found nothing. In 19.0: `19.0.0/undo-false` reports only `undo: false`, while undo
+works differently for every grid with the plugin on; `19.0.0/browserslist-targets` reads only a
+Browserslist configuration, while the minimum browsers rose for every project. And
 `19.0.0/cell-change-listener` reports an `afterChange` or `beforeChangeRender` listener whose own
 parameters name `CellChange` (an `addHook()` listener annotated so still compiles in 19.0, and its row can
 be `null`). A listener typed through another name, typed in another file, written in plain JavaScript or
@@ -3114,12 +3117,8 @@ bound in a template is not reported: search for those yourself, and import the t
 `import type { AppliedCellChange } from 'handsontable';`.
 
 For the ones that apply, read the guide section at `guideUrl` (when you cannot open it, use
-`references/version-history.md`) and make the change or tell the user what to test. A section that a rule
-covers is not listed even when the rule matches only part of it: in 19.0, `19.0.0/undo-false` reports only
-`undo: false` although undo works differently for every grid with it, and `19.0.0/browserslist-targets`
-reports nothing when the project has no Browserslist configuration although the minimum browsers rose for
-everyone. So also read the target version's list in `references/version-history.md`. Do not paste the whole
-list to the user.
+`references/version-history.md`) and make the change or tell the user what to test. Do not paste the whole list
+to the user.
 
 ## 5. Leave these decisions to the user
 
