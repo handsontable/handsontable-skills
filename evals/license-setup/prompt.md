@@ -1,5 +1,5 @@
 ---
-description: A first React setup with no key given. The answer must say a license key is needed and where to get one (trial, sponsorship program, or Sales), and must not invent a key or use the removed non-commercial key.
+description: A first React setup with no key given. The answer must say a license key is needed and link the trial form and the sponsorship program, and must not invent a key or use the removed non-commercial key.
 tags: [handsontable]
 runs: 3
 max_turns: 15
