@@ -55,8 +55,8 @@ relevant one before writing code in its area:
 - `references/custom-cells.md` — custom renderers, editors, validators, and full custom cell
   types (React component editors, `useHotEditor`, the v17+ factory API, conditional formatting).
 - `references/data-workflows.md` — saving to a backend, server-side data with the DataProvider
-  plugin, syncing grids, dependent dropdowns, bulk validation with an error summary, CSV/Excel
-  import, CSV/XLSX/PDF export, undo/redo UI.
+  plugin, syncing grids, dependent dropdowns, bulk validation with an error summary, Excel import
+  (built-in `ImportFile` plugin in v19.0+), CSV import, CSV/XLSX/PDF export, undo/redo UI.
 - `references/interaction-plugins.md` — custom context-menu items, programmatic Filters and
   Search APIs, keyboard shortcuts, ColumnSummary, persisting column layout, the
   EmptyDataState / Loading / Dialog plugins, layout slots, and notifications.

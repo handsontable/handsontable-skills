@@ -337,7 +337,7 @@ const result = await hot.getPlugin('importFile').importFromBlob('xlsx', file, {
 
 Docs: https://handsontable.com/docs/react-data-grid/import-from-excel/ and https://handsontable.com/docs/react-data-grid/xlsx-engine/
 
-## Import: CSV (PapaParse) and Excel (SheetJS)
+## Import: CSV (PapaParse), and Excel in v18.x and earlier (SheetJS)
 
 For CSV in every version, and for `.xlsx` in v18.x and earlier (v19.0+ has `ImportFile`, above), parse in the browser,
 then rebuild the grid's column shape from the detected header row.
