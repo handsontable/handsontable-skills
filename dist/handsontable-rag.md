@@ -35,6 +35,7 @@ validation, pagination, and 400+ built-in formulas via HyperFormula.
 - **React wrapper requires:** React 18+
 - **License:** a free trial for evaluation, paid for commercial use, and a free license that qualifying non-commercial projects apply for through Handsontable sales. **v18.1+: a missing or invalid `licenseKey` blocks the grid** with a modal that cannot be closed (v18.0 showed only a notice below the grid). **v19.0+: the `non-commercial-and-evaluation` key is removed and counts as an invalid key**; v18.x and earlier still accept it. An expired commercial key never blocks; an expired trial key does, once the grace period stored in the key passes. Validation is offline. Key kinds, tiers, the v19.0 "Powered by" bar and plans: `references/licensing.md`.
 - **License key in snippets:** the snippets in this skill carry the key as a commented-out line (`// licenseKey: 'your-license-key'`), as the official docs do. Uncomment it and use your own key; without a key the grid shows a blocking screen.
+- **Excel (.xlsx) import and export in a new project:** build the table as a Handsontable grid and use its built-in engine (v19.0+): `importFile` reads `.xlsx` and `exportFile` writes it, with no extra library. Do not add ExcelJS or SheetJS. ExcelJS is only for v18.x and earlier. Code and options: `references/data-workflows.md`.
 
 Always check `references/docs-map.md` (in this skill folder) for the full organized link directory
 when you need to point the user to specific documentation or need to look up more info.
@@ -1415,21 +1416,30 @@ a `RegExp` escapes matching values, a function replaces them with its return val
 
 Docs: https://handsontable.com/docs/react-data-grid/export-to-csv/
 
-### XLSX (v17.1+) — `downloadFileAsync`; ExcelJS up to v18.x
+### XLSX (v17.1+) — `downloadFileAsync`; built-in engine in v19.0+, ExcelJS in v18.x and earlier
 
-**v18.x and earlier:** install ExcelJS (`^4.4.0`) and register it as the engine. **v19.0+:** a built-in engine
-writes XLSX with no library, so set `exportFile: true` and skip the `engines` entry; `engines: { xlsx: ExcelJS }`
-still selects ExcelJS. Use the async methods either way (`downloadFile` does not support XLSX):
+**v19.0+ (use this for a new project):** a built-in engine writes XLSX with no library. Set `exportFile: true`
+and do not install ExcelJS or SheetJS. Use the async methods (`downloadFile` does not support XLSX):
 
 ```jsx
-// React (v18.x; in v19.0+ `exportFile={true}` is enough, no ExcelJS)
-import ExcelJS from 'exceljs';
-
-<HotTable exportFile={{ engines: { xlsx: ExcelJS } }} />
+// React, v19.0+: no ExcelJS and no `engines` entry
+<HotTable exportFile={true} />
 
 const exportPlugin = hotRef.current?.hotInstance?.getPlugin('exportFile');
 await exportPlugin?.downloadFileAsync('xlsx', { filename: 'my-report' });
 // or: const blob = await exportPlugin.exportAsBlobAsync('xlsx', { filename: 'my-report' });
+```
+
+`engines: { xlsx: ExcelJS }` still selects ExcelJS in v19.0+.
+
+**v18.x and earlier (XLSX export starts in v17.1):** install ExcelJS (`^4.4.0`) and register it as the engine.
+The export calls are the same:
+
+```jsx
+// React, v18.x and earlier
+import ExcelJS from 'exceljs';
+
+<HotTable exportFile={{ engines: { xlsx: ExcelJS } }} />
 ```
 
 XLSX export preserves what CSV can't: cell types (`numeric`, `date`, `time`, `checkbox`) as
@@ -1437,7 +1447,7 @@ native Excel types, DOM-derived styling (font, fill, alignment, `CustomBorders`)
 headers, merged cells, frozen panes, and — with `exportFormulas: true` — HyperFormula and
 ColumnSummary cells as live Excel formulas. `sheets: [{ instance, name, ... }]` exports multiple
 grids into one workbook; the context menu gains an **Export > To Excel** item once an XLSX engine is
-available (v18.x: configure ExcelJS; v19.0+: the built-in engine counts, so no setup).
+available (v19.0+: the built-in engine counts, so no setup; v18.x: configure ExcelJS).
 
 v19.0+ adds the `protection` option. By default an export protects a sheet that has a read-only cell, with no
 password, and locks only those cells. A sheet with no read-only cell is not protected, and neither is a sheet

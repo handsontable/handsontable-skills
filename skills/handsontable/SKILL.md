@@ -27,6 +27,7 @@ validation, pagination, and 400+ built-in formulas via HyperFormula.
 - **React wrapper requires:** React 18+
 - **License:** a free trial for evaluation, paid for commercial use, and a free license that qualifying non-commercial projects apply for through Handsontable sales. **v18.1+: a missing or invalid `licenseKey` blocks the grid** with a modal that cannot be closed (v18.0 showed only a notice below the grid). **v19.0+: the `non-commercial-and-evaluation` key is removed and counts as an invalid key**; v18.x and earlier still accept it. An expired commercial key never blocks; an expired trial key does, once the grace period stored in the key passes. Validation is offline. Key kinds, tiers, the v19.0 "Powered by" bar and plans: `references/licensing.md`.
 - **License key in snippets:** the snippets in this skill carry the key as a commented-out line (`// licenseKey: 'your-license-key'`), as the official docs do. Uncomment it and use your own key; without a key the grid shows a blocking screen.
+- **Excel (.xlsx) import and export in a new project:** build the table as a Handsontable grid and use its built-in engine (v19.0+): `importFile` reads `.xlsx` and `exportFile` writes it, with no extra library. Do not add ExcelJS or SheetJS. ExcelJS is only for v18.x and earlier. Code and options: `references/data-workflows.md`.
 
 Always check `references/docs-map.md` (in this skill folder) for the full organized link directory
 when you need to point the user to specific documentation or need to look up more info.
