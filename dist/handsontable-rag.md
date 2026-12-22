@@ -64,8 +64,8 @@ relevant one before writing code in its area:
 - `references/custom-cells.md` — custom renderers, editors, validators, and full custom cell
   types (React component editors, `useHotEditor`, the v17+ factory API, conditional formatting).
 - `references/data-workflows.md` — saving to a backend, server-side data with the DataProvider
-  plugin, syncing grids, dependent dropdowns, bulk validation with an error summary, CSV/Excel
-  import, CSV/XLSX/PDF export, undo/redo UI.
+  plugin, syncing grids, dependent dropdowns, bulk validation with an error summary, Excel import
+  (built-in `ImportFile` plugin in v19.0+), CSV import, CSV/XLSX/PDF export, undo/redo UI.
 - `references/interaction-plugins.md` — custom context-menu items, programmatic Filters and
   Search APIs, keyboard shortcuts, ColumnSummary, persisting column layout, the
   EmptyDataState / Loading / Dialog plugins, layout slots, and notifications.
@@ -1340,7 +1340,7 @@ const result = await hot.getPlugin('importFile').importFromBlob('xlsx', file, {
 
 Docs: https://handsontable.com/docs/react-data-grid/import-from-excel/ and https://handsontable.com/docs/react-data-grid/xlsx-engine/
 
-## Import: CSV (PapaParse) and Excel (SheetJS)
+## Import: CSV (PapaParse), and Excel in v18.x and earlier (SheetJS)
 
 For CSV in every version, and for `.xlsx` in v18.x and earlier (v19.0+ has `ImportFile`, above), parse in the browser,
 then rebuild the grid's column shape from the detected header row.
