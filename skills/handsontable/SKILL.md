@@ -1,15 +1,16 @@
 ---
 name: handsontable
 description: >
-  Use this skill whenever the user asks about Handsontable DataGrid — a JavaScript data grid component with
+  Use this skill whenever the user asks about Handsontable DataGrid — a JavaScript data grid with
   spreadsheet-like UX. Triggers include: mentions of "handsontable", "HotTable", "data grid",
   "@handsontable/react-wrapper", spreadsheet component in React/Angular/Vue, HyperFormula formulas
   inside a grid, cell types (dropdown, checkbox, date, numeric) in a grid context, or questions
   about Handsontable theming, plugins, hooks, configuration options, or column/row features. Also
-  trigger when the user wants to add an editable spreadsheet-like table to a web app, or asks about
+  trigger when the user wants to add an editable spreadsheet-like table or open, preview, import or
+  export an Excel/.xlsx file in a web app, or asks about
   copy/paste, sorting, filtering, frozen rows/columns, merged cells, or context menus in a grid.
-  This skill covers Handsontable DataGrid used with any framework (React, Angular, Vue 3, vanilla JS) and
-  HyperFormula as the Formulas plugin engine inside Handsontable DataGrid. Do NOT use this skill for
+  This skill covers Handsontable DataGrid in any framework (React, Angular, Vue 3, vanilla JS) and
+  HyperFormula as its Formulas plugin engine. Do NOT use this skill for
   headless/standalone HyperFormula usage without Handsontable DataGrid — that is covered by the separate
   "hyperformula" skill.
 ---
