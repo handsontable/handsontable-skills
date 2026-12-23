@@ -4,10 +4,22 @@ How Handsontable DataGrid is licensed, which keys block the grid, and where the 
 
 ## License kinds and plans
 
-- A free trial for evaluation, paid for commercial use, and a free license that qualifying non-commercial projects (such as teaching or academic research) apply for through Handsontable sales.
+- A free trial for evaluation, paid for commercial use, and a free license that qualifying non-commercial projects (such as teaching or academic research) apply for through the [sponsorship program](https://handsontable.com/sponsorship/).
 - Per-developer annual license, offline validation (no server connection). Validation stays offline for every key kind.
 - Entitlement license keys are also supported (v18.1+). **v19.0+:** an entitlement key can name a tier. There is one tier, Professional, and it includes every feature; a key that names no tier, as every key issued before 19.0, also turns on every feature.
 - Plans on the [pricing page](https://handsontable.com/pricing): Trial (free, 45 days) and Enterprise (commercial). The price depends on the number of end users, so ask Sales for a quote.
+
+## Getting a key
+
+Do not invent a key or reuse one from old code. Ask the user for theirs, and if they have none, point them to:
+
+| Use | Where | What happens |
+| --- | --- | --- |
+| Evaluation | [Trial form](https://handsontable.com/evaluation/) | The key arrives by email, usually within a few minutes. The trial runs once and cannot be renewed. |
+| Non-commercial (education, research, study, personal) | [Sponsorship program](https://handsontable.com/sponsorship/) | Each application is reviewed by hand. An approved key is valid for one year and shows the "Powered by Handsontable DataGrid" bar. |
+| Commercial | [Sales Team](https://handsontable.com/get-a-quote) | A commercial license. |
+
+The `non-commercial-and-evaluation` key depends on the version: v18.x and earlier still accept it, so an existing project that uses it keeps working. From v19.0 it is not a valid key. Check the installed version in `package.json` before you suggest it, and on v19.0 or later never suggest it.
 
 ## What blocks the grid
 
