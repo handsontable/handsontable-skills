@@ -276,8 +276,8 @@ After touching `.claude-plugin/` (or adding/removing a skill), confirm Claude Co
 
 ## Evals
 
-`evals/` holds one case per common support question: React setup, the license key, the 17 → 18 and
-18.1 → 19.0 migrations, a custom cell editor, formulas, the formula bar, server-side data, theming, the
+`evals/` holds one case per common support question: React setup, the license key, the license step of a
+first setup, the 17 → 18 and 18.1 → 19.0 migrations, a custom cell editor, formulas, the formula bar, server-side data, theming, the
 Angular license setup, the 19.0 "Powered by" bar, Next.js, and the Filters API.
 `claude plugin eval` runs each case twice, once with this plugin loaded and once with no plugin at all,
 and reports both scores and the difference (Δ). Δ shows what the skill adds over the bare model; the
