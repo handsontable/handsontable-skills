@@ -119,6 +119,29 @@ npx skills add handsontable/handsontable-skills \
 
 Replace `codex` and `claude-code` with other supported agent ids from the skills CLI [agent list](https://github.com/vercel-labs/skills#supported-agents). Add `--global` to install the skills for your user instead of one project.
 
+### Agents without skill support: AGENTS.md snippet
+
+Some agents do not load skills. They read an instruction file from the project instead. Most read `AGENTS.md` (see the [list of agents](https://agents.md/)), and GitHub Copilot also reads `.github/copilot-instructions.md`. To make such an agent ask for a license key instead of inventing one, add this to the `AGENTS.md` at the root of your project:
+
+<!-- Keep this snippet in sync with the "License key: ask first" section in skills/handsontable/SKILL.md. -->
+
+```markdown
+## Handsontable license key
+
+Every Handsontable setup needs a license key. Do not invent one and do not copy one from old code.
+Leave `licenseKey` as a commented-out placeholder and ask the user for their key. If they have none:
+
+- Free trial for evaluation: https://handsontable.com/evaluation/
+- Free sponsored license for a non-commercial project (education, research, study, personal use): https://handsontable.com/sponsorship/
+- Commercial license: https://handsontable.com/get-a-quote
+
+The key `non-commercial-and-evaluation` works on Handsontable 18.x and earlier and is not valid from 19.0.
+Read the installed version from `package.json`. On 19.0 or later, never suggest this key. On 18.x, ask
+whether the project is non-commercial before you add it to a new project.
+```
+
+The snippet repeats the rule from the `handsontable` skill. If the skill is installed, you do not need it.
+
 ## Troubleshooting and support
 
 ### Claude does not seem to use the skills
