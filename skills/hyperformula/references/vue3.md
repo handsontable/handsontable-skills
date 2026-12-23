@@ -12,7 +12,7 @@ import { markRaw } from 'vue';
 import { HyperFormula } from 'hyperformula';
 
 const hf = markRaw(
-  HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' })
+  HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' })
 );
 ```
 
@@ -27,7 +27,7 @@ import { HyperFormula } from 'hyperformula';
 
 export function useHyperFormula() {
   const hf = markRaw(
-    HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' })
+    HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' })
   );
 
   // Free internal data structures when the component unmounts.
@@ -54,7 +54,7 @@ import { HyperFormula } from 'hyperformula';
 export const useCalcStore = defineStore('calc', {
   state: () => ({
     hf: markRaw(
-      HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' })
+      HyperFormula.buildEmpty({ licenseKey: 'your-commercial-license-key' })
     ),
   }),
 });
