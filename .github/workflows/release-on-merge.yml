@@ -13,8 +13,10 @@ name: Release on merge
 # their artifacts from skills/, not from the committed dist.
 #
 # Idempotent: a tag that already has a GitHub Release is left alone, and a
-# tag without one (the dispatch or the release run failed) is dispatched
-# again — so re-running this workflow is the recovery. It only ever runs on
+# tag without one (the dispatch or a release step failed) is dispatched
+# again, so re-running this workflow is the recovery for those. A tag whose
+# release run failed the eval gate, never started, or is still running is
+# left alone with a warning: a person decides (README, "Evals"). It only ever runs on
 # main: a manual run from another branch is skipped, and the script also
 # refuses to tag a commit that is not on origin/main.
 

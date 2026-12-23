@@ -21,8 +21,11 @@
 #
 # Idempotent: a tag that already has a GitHub Release is left alone; a tag
 # without one (an earlier run pushed it, then the dispatch or the release
-# failed) is dispatched again. Both skills are always attempted; the exit
-# status is non-zero if either failed.
+# failed) is dispatched again, unless its release run failed the eval gate,
+# never started, or is still running (then it warns and leaves the tag;
+# README, "Evals"), or GitHub can't be asked about that run (then it fails).
+# Both skills are always attempted; the exit status is non-zero if either
+# failed.
 #
 # Run by .github/workflows/release-on-merge.yml after every merge to main.
 # Needs: tags fetched (fetch-depth: 0), GH_TOKEN with actions:write.
@@ -89,6 +92,42 @@ dispatch() { # <skill> <tag>
     return 1
 }
 
+# Prints why the tag must not be dispatched again, or nothing when it may be,
+# as "<kind> <reason>". Looks at the newest run of the skill's release workflow
+# on this tag's commit (a deleted and re-created tag of the same name has older
+# runs on another commit). Kinds:
+#   gate     the run's eval gate (the `evals` job of evals.yml) failed
+#   startup  the run never started (startup_failure): a dispatch runs the
+#            workflow file at the tag, so it would fail the same way
+#   running  the run is still going
+#   error    GitHub could not be asked
+# Any other failed run (a release step after the gate passed) is dispatched
+# again, which runs the paid suite again (README, "Evals").
+hold_reason() { # <skill> <tag>
+    local sha run id status conclusion
+    sha="$(git rev-parse "$2^{commit}")"
+    if ! run="$(gh run list --workflow "$(workflow "$1")" --branch "$2" --limit 20 \
+        --json databaseId,status,conclusion,headSha \
+        --jq "[.[] | select(.headSha == \"$sha\")][0] // empty | \"\(.databaseId) \(.status) \(.conclusion)\"")"; then
+        echo "error could not list its release runs"
+        return
+    fi
+    [ -z "$run" ] && return
+    read -r id status conclusion <<<"$run"
+    if [ "$status" != completed ]; then
+        echo "running its release run $id is still $status"
+    elif [ "$conclusion" = startup_failure ]; then
+        echo "startup its release run $id failed to start (startup_failure)"
+    elif [ "$conclusion" = failure ]; then
+        local gate
+        if ! gate="$(gh run view "$id" --json jobs --jq '.jobs[] | select(.name | startswith("evals")) | .conclusion')"; then
+            echo "error could not read the jobs of its release run $id"
+        elif grep -qx failure <<<"$gate"; then
+            echo "gate its release run $id failed the eval gate"
+        fi
+    fi
+}
+
 failed=0
 for skill in handsontable hyperformula; do
     have="$(marker "$skill")"
@@ -105,8 +144,22 @@ for skill in handsontable hyperformula; do
         # the dispatch (or the release run) failed, there is no GitHub Release
         # yet: dispatch again. The release workflows are idempotent (they
         # update an existing release; npm skips a version already published).
+        # A tag held by hold_reason is not retried: a person decides (README, "Evals").
         if gh release view "$tag" >/dev/null 2>&1; then
             echo "$skill: $tag is tagged and released — nothing to do"
+        elif hold="$(hold_reason "$skill" "$tag")" && [ -n "$hold" ]; then
+            reason="${hold#* }"
+            case "${hold%% *}" in
+                error)
+                    echo "::error::$skill: $tag has no GitHub Release, and $reason — not dispatching. Re-run this workflow to retry." >&2
+                    failed=1 ;;
+                gate)
+                    echo "::warning::$skill: $tag has no GitHub Release: $reason — not dispatching again. Re-run $(workflow "$skill") on the tag by hand if it was a flake, or fix the skill on main and delete the tag so the next merge tags the fix (README, \"Evals\")." ;;
+                startup)
+                    echo "::warning::$skill: $tag has no GitHub Release: $reason — not dispatching again. Fix the workflow file, then delete the tag so the next merge tags main again." ;;
+                *)
+                    echo "::warning::$skill: $tag has no GitHub Release: $reason — not dispatching again." ;;
+            esac
         elif [ "$DRY_RUN" = true ]; then
             echo "$skill: $tag is tagged but has no GitHub Release — would dispatch $(workflow "$skill") again"
         else

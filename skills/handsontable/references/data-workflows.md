@@ -102,6 +102,74 @@ Both take the new dataset as their only argument — `hot.loadData(newDataset)` 
 
 Docs: https://handsontable.com/docs/react-data-grid/binding-to-data/ · https://handsontable.com/docs/react-data-grid/recipes/data-management/load-data-rest-api/
 
+## Server-side data with DataProvider (v17.1+, unchanged in v18)
+
+The **DataProvider plugin** (new in v17.1) wires the grid up to a remote data source so rows are fetched, sorted, and mutated server-side instead of held in memory. Use it for datasets too large to load up front, or when the source of truth lives in a backend.
+
+The `dataProvider` option is an object with five required keys: a row-id resolver, a paginated `fetchRows` callback, and three mutation callbacks. For a read-only grid, stub the mutation callbacks with `async () => {}` — they must still be present.
+
+```jsx
+<HotTable
+  colHeaders={['ID', 'Name', 'Email']}
+  pagination={{ pageSize: 25 }}
+  columnSorting={true}
+  emptyDataState={true}
+  height={360}
+  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
+  dataProvider={{
+    // Required: how to extract a stable id from each row
+    rowId: 'id',
+
+    // Required: paginated fetch. `sort` and `filters` are null when not active.
+    // Second arg carries an AbortSignal — pass it to fetch() so the plugin
+    // can cancel superseded requests when the user pages/sorts quickly.
+    async fetchRows({ page, pageSize, sort, filters }, { signal }) {
+      const params = new URLSearchParams({ page, pageSize });
+      if (sort) {
+        // sort = { prop: string, order: 'asc' | 'desc' }
+        params.set('sortBy', sort.prop);
+        params.set('order', sort.order);
+      }
+      if (filters) {
+        params.set('filters', JSON.stringify(filters));
+      }
+      const res = await fetch(`/api/users?${params}`, { signal });
+      const { rows, totalRows } = await res.json();
+      return { rows, totalRows };
+    },
+
+    // Required. Stub with async () => {} if your grid is read-only.
+    // The plugin auto-refetches the current page after each callback resolves.
+    // See the plugin API ref for the exact payload shapes.
+    onRowsCreate: async () => {},
+    onRowsUpdate: async () => {},
+    onRowsRemove: async () => {},
+  }}
+/>
+```
+
+**v19.0+:** `updateSettings()` no longer empties or refetches a server-backed grid; reload with
+`hot.getPlugin('dataProvider').fetchData()`. The `DataProviderOptions` type of
+`handsontable/plugins/dataProvider` is now `DataProviderFetchOptions`.
+
+### Loading and error UI
+
+The plugin fires three hooks you can wire up as `<HotTable>` props for loading indicators and error surfaces:
+
+- `beforeDataProviderFetch(params)` — fires before each fetch. `params.skipLoading` is set when the plugin wants to suppress your loading indicator (e.g., during a quick refetch).
+- `afterDataProviderFetch(result)` — fires after a successful fetch.
+- `afterDataProviderFetchError(error)` — fires when `fetchRows` throws or returns a rejected promise.
+
+### Companion options
+
+The plugin is built to pair with `pagination` (paginates server-side), `columnSorting` (single-column server-side sort), and `emptyDataState` (loading + empty state UI). Enable all three when you use DataProvider.
+
+### Authoritative references
+
+- Guide: https://handsontable.com/docs/react-data-grid/server-side-data-fetching/
+- Recipe (REST API): https://handsontable.com/docs/react-data-grid/recipes/data-management/load-data-rest-api/
+- Plugin API: https://handsontable.com/docs/react-data-grid/api/data-provider/
+
 ## Syncing grids / programmatic writes
 
 To write into a grid programmatically without re-triggering your own `afterChange` logic, pass
@@ -269,7 +337,7 @@ const result = await hot.getPlugin('importFile').importFromBlob('xlsx', file, {
 
 Docs: https://handsontable.com/docs/react-data-grid/import-from-excel/ and https://handsontable.com/docs/react-data-grid/xlsx-engine/
 
-## Import: CSV (PapaParse) and Excel (SheetJS)
+## Import: CSV (PapaParse), and Excel in v18.x and earlier (SheetJS)
 
 For CSV in every version, and for `.xlsx` in v18.x and earlier (v19.0+ has `ImportFile`, above), parse in the browser,
 then rebuild the grid's column shape from the detected header row.
@@ -344,21 +412,30 @@ a `RegExp` escapes matching values, a function replaces them with its return val
 
 Docs: https://handsontable.com/docs/react-data-grid/export-to-csv/
 
-### XLSX (v17.1+) — `downloadFileAsync`; ExcelJS up to v18.x
+### XLSX (v17.1+) — `downloadFileAsync`; built-in engine in v19.0+, ExcelJS in v18.x and earlier
 
-**v18.x and earlier:** install ExcelJS (`^4.4.0`) and register it as the engine. **v19.0+:** a built-in engine
-writes XLSX with no library, so set `exportFile: true` and skip the `engines` entry; `engines: { xlsx: ExcelJS }`
-still selects ExcelJS. Use the async methods either way (`downloadFile` does not support XLSX):
+**v19.0+ (use this for a new project):** a built-in engine writes XLSX with no library. Set `exportFile: true`
+and do not install ExcelJS or SheetJS. Use the async methods (`downloadFile` does not support XLSX):
 
 ```jsx
-// React (v18.x; in v19.0+ `exportFile={true}` is enough, no ExcelJS)
-import ExcelJS from 'exceljs';
-
-<HotTable exportFile={{ engines: { xlsx: ExcelJS } }} />
+// React, v19.0+: no ExcelJS and no `engines` entry
+<HotTable exportFile={true} />
 
 const exportPlugin = hotRef.current?.hotInstance?.getPlugin('exportFile');
 await exportPlugin?.downloadFileAsync('xlsx', { filename: 'my-report' });
 // or: const blob = await exportPlugin.exportAsBlobAsync('xlsx', { filename: 'my-report' });
+```
+
+`engines: { xlsx: ExcelJS }` still selects ExcelJS in v19.0+.
+
+**v18.x and earlier (XLSX export starts in v17.1):** install ExcelJS (`^4.4.0`) and register it as the engine.
+The export calls are the same:
+
+```jsx
+// React, v18.x and earlier
+import ExcelJS from 'exceljs';
+
+<HotTable exportFile={{ engines: { xlsx: ExcelJS } }} />
 ```
 
 XLSX export preserves what CSV can't: cell types (`numeric`, `date`, `time`, `checkbox`) as
@@ -366,7 +443,7 @@ native Excel types, DOM-derived styling (font, fill, alignment, `CustomBorders`)
 headers, merged cells, frozen panes, and — with `exportFormulas: true` — HyperFormula and
 ColumnSummary cells as live Excel formulas. `sheets: [{ instance, name, ... }]` exports multiple
 grids into one workbook; the context menu gains an **Export > To Excel** item once an XLSX engine is
-available (v18.x: configure ExcelJS; v19.0+: the built-in engine counts, so no setup).
+available (v19.0+: the built-in engine counts, so no setup; v18.x: configure ExcelJS).
 
 v19.0+ adds the `protection` option. By default an export protects a sheet that has a read-only cell, with no
 password, and locks only those cells. A sheet with no read-only cell is not protected, and neither is a sheet

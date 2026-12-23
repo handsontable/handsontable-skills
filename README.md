@@ -27,15 +27,26 @@ Agent skills for [Handsontable DataGrid](https://handsontable.com) (data grid co
 ## Installation
 
 ### Claude Code — plugin marketplace (recommended)
-Run these as prompts in Claude Code, not as terminal commands. 
+
+The plugin installs both skills together. Claude Code loads `handsontable` and `hyperformula` automatically based on what you ask.
+
+**Project scope (recommended for teams).** From your project's root, run these in a terminal:
+
+```bash
+claude plugin marketplace add handsontable/handsontable-skills --scope project
+claude plugin install handsontable-skills@handsontable-skills --scope project
+```
+
+Both commands write to `.claude/settings.json`. Commit that file, so the plugin is declared in your repository, next to your code, for everyone who works on the project.
+
+**User scope.** To make the skills available in every project on your machine, run these as prompts in Claude Code, not as terminal commands:
 
 ```
 /plugin marketplace add handsontable/handsontable-skills
 /plugin install handsontable-skills@handsontable-skills
 ```
-Then restart Claude Code or prompt with `/reload-plugins` slash command. 
 
-This installs both skills together. Claude Code will load `handsontable` and `hyperformula` automatically based on what you ask.
+Then restart Claude Code or prompt with `/reload-plugins` slash command.
 
 ### Cowork / Claude.ai web — zip upload
 
@@ -51,14 +62,14 @@ git clone https://github.com/handsontable/handsontable-skills.git
 
 Then copy the two skill folders into your Claude Code skills directory. Pick the scope that fits — both assume Claude Code is already set up so `.claude/skills/` exists.
 
-**User-scope** — skills available in every project (recommended for product-knowledge skills like these):
+**User-scope** — skills available in every project:
 
 ```bash
 cp -r handsontable-skills/skills/handsontable ~/.claude/skills/
 cp -r handsontable-skills/skills/hyperformula ~/.claude/skills/
 ```
 
-**Project-scope** — skills available only in one project. From inside that project's root:
+**Project-scope** — skills available only in one project, and committed with it. From inside that project's root:
 
 ```bash
 cp -r /path/to/handsontable-skills/skills/handsontable .claude/skills/
@@ -82,29 +93,54 @@ See the [package README](skills/hyperformula/README.md) for how to wire it into 
 
 ### Other coding agents — npx skills installer
 
-The community `skills` CLI can install this repo into agents that support Agent Skills, including Codex.
+The community `skills` CLI can install this repo into agents that support Agent Skills, including Codex. By default it installs into the current project, so you can commit the skills with your code.
 
-Install both skills for Codex:
+Install both skills for Codex and Claude Code, from your project's root:
 
 ```bash
 npx skills add handsontable/handsontable-skills \
-  --agent codex \
-  --global \
+  --agent codex claude-code \
   --skill '*' \
   --copy \
   --yes
 ```
 
-Install only HyperFormula Skill:
+This writes the skills to `.agents/skills/` (Codex) and `.claude/skills/` (Claude Code), and records the installed commit in `skills-lock.json`. Commit the skill folders and `skills-lock.json`. To find out whether a newer release is out, run `npx skills check`. To install it, run `npx skills update -p`.
+
+Install only the HyperFormula skill:
+
 ```bash
 npx skills add handsontable/handsontable-skills \
   --agent codex \
-  --global \
   --skill hyperformula \
   --copy \
   --yes
-  ```
-Replace codex with another supported agent id from the skills CLI [agent list](https://github.com/vercel-labs/skills#supported-agents). Omit --global for project-scoped installation.
+```
+
+Replace `codex` and `claude-code` with other supported agent ids from the skills CLI [agent list](https://github.com/vercel-labs/skills#supported-agents). Add `--global` to install the skills for your user instead of one project.
+
+### Agents without skill support: AGENTS.md snippet
+
+Some agents do not load skills. They read an instruction file from the project instead. Most read `AGENTS.md` (see the [list of agents](https://agents.md/)), and GitHub Copilot also reads `.github/copilot-instructions.md`. To make such an agent ask for a license key instead of inventing one, add this to the `AGENTS.md` at the root of your project:
+
+<!-- Keep this snippet in sync with the "License key: ask first" section in skills/handsontable/SKILL.md. -->
+
+```markdown
+## Handsontable license key
+
+Every Handsontable setup needs a license key. Do not invent one and do not copy one from old code.
+Leave `licenseKey` as a commented-out placeholder and ask the user for their key. If they have none:
+
+- Free trial for evaluation: https://handsontable.com/evaluation/
+- Free sponsored license for a non-commercial project (education, research, study, personal use): https://handsontable.com/sponsorship/
+- Commercial license: https://handsontable.com/get-a-quote
+
+The key `non-commercial-and-evaluation` works on Handsontable 18.x and earlier and is not valid from 19.0.
+Read the installed version from `package.json`. On 19.0 or later, never suggest this key. On 18.x, ask
+whether the project is non-commercial before you add it to a new project.
+```
+
+The snippet repeats the rule from the `handsontable` skill. If the skill is installed, you do not need it.
 
 ## Troubleshooting and support
 
@@ -116,7 +152,7 @@ Replace codex with another supported agent id from the skills CLI [agent list](h
 
 ### Answers look outdated
 
-Each skill is a snapshot of one product release. The version it targets is the `Latest version` line near the top of `skills/handsontable/SKILL.md`, and the `Aligned with HyperFormula` line at the end of `skills/hyperformula/SKILL.md`. If that version is older than the one you use, update the plugin, or `git pull` and copy the skill folders again for a manual install.
+Each skill is a snapshot of one product release. The version it targets is the `Latest version` line near the top of `skills/handsontable/SKILL.md`, and the `Aligned with HyperFormula` line at the end of `skills/hyperformula/SKILL.md`. If that version is older than the one you use, update the plugin, run `npx skills update -p` for a project install with the `skills` CLI, or `git pull` and copy the skill folders again for a manual install.
 
 For releases newer than the skill, you can add the optional Docs MCP server yourself. See the [Docs MCP server guide](https://handsontable.com/docs/javascript-data-grid/docs-mcp-server/).
 
@@ -172,10 +208,13 @@ We ship the skills in several forms because different agents and surfaces accept
 │   ├── check-links.sh            ← verifies all skill URLs return 200
 │   ├── check-plugin.sh           ← installs the plugin with Claude Code, fails if it won't load
 │   ├── plugin-version.sh         ← bumps / checks the plugin version (used by CI)
-│   └── release-if-bumped.sh      ← tags + releases a skill whose version marker moved
+│   ├── release-if-bumped.sh      ← tags + releases a skill whose version marker moved
+│   └── run-evals.sh              ← runs a skill's eval cases with and without the plugin
 ├── tests/skill-scripts/          ← fixtures + run.sh for the handsontable helper scripts
+├── evals/                        ← eval cases for `claude plugin eval` (see "Evals")
 └── .github/workflows/
     ├── dist-sync.yml             ← PRs: rebuild dist/*-rag.md + bump the plugin version, commit to the PR branch
+    ├── evals.yml                 ← release tags, by hand: eval gate, with-skill vs no-skill scores
     ├── release-on-merge.yml      ← main: tag + release skills whose version marker moved
     ├── ht-skill-release.yml      ← handsontable: build zip on a tag, attach to Release
     ├── hf-skill-release.yml      ← hyperformula: build zip + publish to npm on a tag
@@ -235,6 +274,58 @@ After touching `.claude-plugin/` (or adding/removing a skill), confirm Claude Co
 ./scripts/check-plugin.sh
 ```
 
+## Evals
+
+`evals/` holds one case per common support question: React setup, the license key, the license step of a
+first setup, the 17 → 18 and 18.1 → 19.0 migrations, a custom cell editor, formulas, the formula bar, server-side data, theming, the
+Angular license setup, the 19.0 "Powered by" bar, Next.js, and the Filters API.
+`claude plugin eval` runs each case twice, once with this plugin loaded and once with no plugin at all,
+and reports both scores and the difference (Δ). Δ shows what the skill adds over the bare model; the
+with-skill score is the regression net when you trim or rewrite `SKILL.md`. Some cases pass only with
+details that `SKILL.md` leaves to `references/`: the formula bar keys, the DataProvider key names and
+`fetchRows` result, why the "Powered by" bar shows, and that 19.0 removes a hook set to `null`. A
+broken or unread reference file then fails the gate too.
+
+Each case is `evals/<case>/prompt.md` (the question, its limits, `tags: [<skill>]`) plus
+`graders/*.md`. Graders are `regex` checks on the answer, one short `llm` rubric, and a
+`tool_used: Skill` check that only reports whether the skill fired (it is not scored). Check every
+literal a grader asserts against the product source or docs, as for skill content. The judge answers
+PASS or FAIL in one word, with no reasoning, so it misreads long rubrics: put each item a regex can
+check into a regex grader (anchored to code, so prose does not match it), keep the rubric to two or
+three items, and say that extra advice is not graded.
+
+Every model call goes through the Handsontable LiteLLM proxy (`https://litellm.handsontable.com`), never
+straight to Anthropic. Run them locally with your LiteLLM key in `LITELLM_API_KEY` (needs the `claude` CLI
+and Node.js; no claude.ai login needed):
+
+```bash
+./scripts/run-evals.sh handsontable                     # every case tagged handsontable
+./scripts/run-evals.sh handsontable --case react-setup  # one case
+HT_EVAL_ABLATION=none ./scripts/run-evals.sh handsontable  # with-skill arm only, half the cost
+```
+
+The script pins the model under test and the judge model, and fails when a case's with-skill score is
+below 0.8. `HT_EVAL_*` variables override the defaults (see the script header). A full handsontable run
+is 13 cases × 3 runs × 2 arms, about 78 agent runs. Results and an HTML report go to `evals/results/`
+(gitignored).
+
+Both release workflows call `evals.yml` before they publish, so a tag whose skill falls below the
+threshold on any case gets no GitHub Release (and, for hyperformula, no npm publish).
+`release-if-bumped.sh` does not dispatch such a tag again on later merges, nor a tag whose release run
+never started (`startup_failure`) or is still running. A release run that failed in a step after the
+gate passed is dispatched again on the next merge, and that run pays for the whole suite again. To
+recover from a gate failure:
+
+- **A flake** (the job summary and the report show a judge or grader misreading a correct answer):
+  re-run the release workflow by hand on the tag. If the grader is at fault, fix the case on main too.
+- **An infrastructure failure** (missing secret, API error, the cost ceiling): fix the cause, then re-run
+  the release workflow by hand on the tag.
+- **A real regression:** fix the skill on main, delete the tag (`git push origin --delete <skill>/v<version>`),
+  and run `release-on-merge.yml` by hand (or merge the next PR): it tags main again and releases the fix.
+
+The gate needs the `LITELLM_API_KEY` repository secret. You can also run `evals.yml` by hand on any
+branch to check a change before merging.
+
 ## How to publish a new version of the skills
 
 Each skill is versioned and released independently. The flow is the same for both skills; only `hyperformula` additionally publishes to npm.
@@ -285,12 +376,14 @@ hyperformula/v3.3.0+skill.1
 Each skill has its own workflow, so the two release fully independently — tagging one never touches the other. A workflow runs on a tag push, or when `release-on-merge.yml` dispatches it on a tag (a tag pushed with the workflow token does not trigger the push event); run by hand on anything but a `<name>/v*` tag, it refuses. A manual run on a tag only works for tags created after the dispatch trigger was added (October 2026), because a dispatch uses the workflow file as it is at the tag; re-push an older tag to re-release it.
 
 - **`handsontable/v*`** → [`.github/workflows/ht-skill-release.yml`](.github/workflows/ht-skill-release.yml):
-  1. Runs `./scripts/build.sh --skip-links` to build `dist/handsontable.zip` and `dist/handsontable-rag.md`.
-  2. Creates a GitHub Release named after the tag (with auto-generated notes) and attaches both files.
+  1. Runs the eval gate ([Evals](#evals)); a case below the threshold stops the release here.
+  2. Runs `./scripts/build.sh --skip-links` to build `dist/handsontable.zip` and `dist/handsontable-rag.md`.
+  3. Creates a GitHub Release named after the tag (with auto-generated notes) and attaches both files.
 
 - **`hyperformula/v*`** → [`.github/workflows/hf-skill-release.yml`](.github/workflows/hf-skill-release.yml):
-  1. Builds `dist/hyperformula.zip` and `dist/hyperformula-rag.md` and attaches them to a GitHub Release, same as above.
-  2. **Additionally publishes [`@handsontable/hyperformula-skill`](https://www.npmjs.com/package/@handsontable/hyperformula-skill) to npm** with provenance, authenticated via trusted publishing (OIDC — no stored token). The npm version is derived from the tag (`hyperformula/v3.3.0` → `3.3.0`). A skill-only re-tag (`hyperformula/v3.3.0+skill.1`) publishes a prerelease (`3.3.0-skill.1`) under the `skill-fix` dist-tag instead, because npm strips semver build metadata and would otherwise collide with the already-published `3.3.0`; these never overwrite `latest`. Install them explicitly with `npm install @handsontable/hyperformula-skill@skill-fix`.
+  1. Runs the eval gate, same as above (no hyperformula cases yet, so it passes with a note).
+  2. Builds `dist/hyperformula.zip` and `dist/hyperformula-rag.md` and attaches them to a GitHub Release, same as above.
+  3. **Additionally publishes [`@handsontable/hyperformula-skill`](https://www.npmjs.com/package/@handsontable/hyperformula-skill) to npm** with provenance, authenticated via trusted publishing (OIDC — no stored token). The npm version is derived from the tag (`hyperformula/v3.3.0` → `3.3.0`). A skill-only re-tag (`hyperformula/v3.3.0+skill.1`) publishes a prerelease (`3.3.0-skill.1`) under the `skill-fix` dist-tag instead, because npm strips semver build metadata and would otherwise collide with the already-published `3.3.0`; these never overwrite `latest`. Install them explicitly with `npm install @handsontable/hyperformula-skill@skill-fix`.
 
 `handsontable` is not published to npm — only the `hyperformula` folder carries a `package.json`.
 
@@ -341,13 +434,13 @@ We welcome contributions to improve these skills. A few things to know about how
 
 **Design philosophy.** These skills are intentionally conceptual rather than exhaustive. They teach Claude how to think about each product — when to use what, common patterns, pitfalls to avoid — rather than trying to replicate the full documentation. The goal is for the skills to remain useful across product versions with minimal updates.
 
-**Progressive disclosure via `references/`.** Each skill keeps `SKILL.md` short (under ~500 lines) as the always-loaded entry point, and pushes detail into `references/*.md` files that Claude reads on demand. The `handsontable` skill currently uses one `references/docs-map.md` curated link directory; the `hyperformula` skill is split into seven topic-specific reference files (api-quickref, configuration, custom-functions, error-handling, general-pitfalls, getting-started, vue3) plus the docs map. Both patterns are valid — split when one file grows past readability.
+**Progressive disclosure via `references/`.** Each skill keeps `SKILL.md` short (under ~550 lines) as the always-loaded entry point, and pushes detail into `references/*.md` files that Claude reads on demand. The `handsontable` skill has eight topic references (version-history, licensing, installation, formulas, custom-cells, data-workflows, interaction-plugins, type-definitions) plus the `docs-map.md` link directory; the `hyperformula` skill is split into seven topic-specific reference files (api-quickref, configuration, custom-functions, error-handling, general-pitfalls, getting-started, vue3) plus the docs map. Both patterns are valid — split when one file grows past readability.
 
 **Why this works.** Claude reads `SKILL.md` on every invocation, so it always has the conceptual foundation. For specifics, it follows links from the docs-map (or the topic-specific references) to the live docs. This approach means a new product version typically only requires updating version numbers and adding new entries — not rewriting the skill.
 
 **Standards we followed when creating these skills:**
 
-- Keep SKILL.md under ~500 lines; use reference files for overflow.
+- Keep SKILL.md under ~550 lines; use reference files for overflow.
 - Lead with working code examples that can be copy-pasted.
 - Include a "Common Pitfalls" section based on real issues users hit.
 - Include a "What this skill does NOT cover" section to help Claude route to the right skill.
