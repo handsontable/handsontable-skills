@@ -64,7 +64,7 @@ These two options **cannot share a character**. European locales that use `,` as
 
 ```ts
 const hf = HyperFormula.buildEmpty({
-  licenseKey: 'gpl-v3',
+  licenseKey: 'your-commercial-license-key',
   thousandSeparator: ',',
   decimalSeparator: '.',
   functionArgSeparator: ';',  // must differ from thousandSeparator

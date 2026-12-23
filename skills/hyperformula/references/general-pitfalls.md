@@ -44,7 +44,7 @@ Lookup behavior over ranges with empty cells changed in v3.4.0: `MATCH`, `VLOOKU
 
 ## `licenseKey` is always required
 
-Every factory method (`buildFromArray`, `buildFromSheets`, `buildEmpty`) requires `licenseKey`. Use `'gpl-v3'` for open-source use or your commercial key.
+Every factory method (`buildFromArray`, `buildFromSheets`, `buildEmpty`) requires `licenseKey`. From v4.0.0, use your commercial key (`'gpl-v3'` is invalid). Versions 3.x and earlier also accept `'gpl-v3'` under GPLv3.
 
 ## Page freeze on long digit strings (fixed in 3.4.0)
 

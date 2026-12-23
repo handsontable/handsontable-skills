@@ -2,7 +2,7 @@
 name: hyperformula
 description: >
   Use this skill when the user works with HyperFormula (HF) — a headless,
-  open-source TypeScript spreadsheet calculation engine. Use it when the user:
+  TypeScript spreadsheet calculation engine. Use it when the user:
   mentions HyperFormula or HF; wants to integrate Excel-like formulas into a
   JS/TS app; evaluate formulas programmatically in a browser or Node.js;
   simulate spreadsheet or Excel calculation behavior server-side; run
@@ -17,7 +17,7 @@ description: >
 
 # HyperFormula
 
-HyperFormula is a **headless, open-source TypeScript spreadsheet calculation engine** for embedding spreadsheet logic in any JavaScript/TypeScript application (browser or Node.js). ~420 built-in functions, dependency graph, undo/redo, i18n (18 languages). Dual-licensed: GPLv3 or commercial.
+HyperFormula is a **headless TypeScript spreadsheet calculation engine** for embedding spreadsheet logic in any JavaScript/TypeScript application (browser or Node.js). ~420 built-in functions, dependency graph, undo/redo, i18n (18 languages). Proprietary license since 4.0.0 (versions 3.x and earlier remain available under GPLv3).
 
 - Docs: https://hyperformula.handsontable.com/
 - npm: https://www.npmjs.com/package/hyperformula
@@ -58,7 +58,7 @@ All links resolve to `hyperformula.handsontable.com` unless noted.
 - Quality (test coverage, CI): https://hyperformula.handsontable.com/docs/guide/quality.html
 - Supported browsers: https://hyperformula.handsontable.com/docs/guide/supported-browsers.html
 - Dependencies: https://hyperformula.handsontable.com/docs/guide/dependencies.html
-- Licensing (GPLv3 vs commercial): https://hyperformula.handsontable.com/docs/guide/licensing.html
+- Licensing: https://handsontable.com/docs/hyperformula/guide/licensing.html
 - Support / contact: https://hyperformula.handsontable.com/docs/guide/contact.html
 
 ### Getting Started
