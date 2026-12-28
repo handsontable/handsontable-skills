@@ -1,7 +1,7 @@
 ---
-# `rowId` (v19.0+) replaces `getRowId`, set as a prop, an option or a method: 'badge', a function or a
-# variable. The rows carry `badge`, so another property name fails. So does an unported AG Grid
-# callback, whose argument is `params`.
+# `rowId` (v19.0+) replaces `getRowId`, set as a prop, an option or a method. The rows carry `badge`, so the
+# value is 'badge', a function that reads `badge`, or a variable that holds one of the two. Another property
+# name fails in each form. So does an unported AG Grid callback, whose argument is `params` or `{ data }`.
 type: regex
-pattern: '\browId\s*(?:=\s*\{?\s*|:\s*)[''"`]badge[''"`]|\browId\s*=\s*\{\s*(?!(?:undefined|null|false|true)\b|\(?\s*params\b)[A-Za-z_$(]|\browId\s*:\s*(?!(?:undefined|null|false|true)\b|\(?\s*params\b)(?:\(|function\b|[A-Za-z_$][\w$]*\s*(?:=>|[,}\n]))|\browId\s*\([^)]*\)\s*\{'
+pattern: '\browId\s*(?:=\s*\{?\s*|:\s*)[''\"`]badge[''\"`]|\browId\s*(?:=\s*\{|:)\s*(?:(?:React\.)?useCallback\(\s*)?(?!\(?\s*params\b|\(\s*\{\s*data\b)(?:(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::\s*[\w<>. |]+?)?\s*=>\s*(?:\{[^}]*|[^\n,}]*)|function\b[^{]*\{[^}]*)\bbadge\b|\browId\s*\((?!\s*params\b)[^)]*\)[^{\n]*\{[^}]*\bbadge\b|(?:\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^\n=]*(?:=>[^\n=]*)?)?=\s*(?:[''\"`]badge[''\"`]|(?:(?:React\.)?useCallback\(\s*)?(?!\(?\s*params\b|\(\s*\{\s*data\b)(?:(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::\s*[\w<>. |]+?)?\s*=>\s*(?:\{[^}]*|[^\n,}]*)|function\b[^{]*\{[^}]*)\bbadge\b)|\bfunction\s+([A-Za-z_$][\w$]*)\s*\((?!\s*params\b|\s*\{\s*data\b)[^)]*\)[^{]*\{[^}]*\bbadge\b)[\s\S]*?\browId\s*(?:=\s*\{|:)\s*(?:\1\2)(?![\w$])|\browId\s*(?:=\s*\{|:)\s*([A-Za-z_$][\w$]*)(?![\w$])(?=[\s\S]*?(?:\b(?:const|let|var)\s+\3\s*(?::[^\n=]*(?:=>[^\n=]*)?)?=\s*(?:[''\"`]badge[''\"`]|(?:(?:React\.)?useCallback\(\s*)?(?!\(?\s*params\b|\(\s*\{\s*data\b)(?:(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::\s*[\w<>. |]+?)?\s*=>\s*(?:\{[^}]*|[^\n,}]*)|function\b[^{]*\{[^}]*)\bbadge\b)|\bfunction\s+\3\s*\((?!\s*params\b|\s*\{\s*data\b)[^)]*\)[^{]*\{[^}]*\bbadge\b))'
 ---
