@@ -2656,10 +2656,11 @@ export const Products = ({ products, onSave }) => {
       columns={columns}
       rowId={getRowId}
       readOnly={true} // AG Grid default: a cell is read-only unless its column is editable
-      columnSorting={true} // on by default in AG Grid
+      multiColumnSorting={true} // on by default in AG Grid; the key to add a column is Ctrl/Cmd here, not Shift
       manualColumnResize={true} // on by default in AG Grid
       manualColumnMove={true} // on by default in AG Grid
       fixedColumnsStart={1}
+      allowInsertRow={false} // otherwise a paste past the last row adds rows without a SKU
       height={400}
       afterChange={(changes, source) => {
         if (!changes || source === 'loadData' || source === 'updateData') {
@@ -2688,7 +2689,8 @@ These port without an error message, or fail only at run time.
 | | AG Grid | Handsontable |
 | --- | --- | --- |
 | Editing | Off unless the column sets `editable` | **On** unless `readOnly` is set. Set `readOnly: true` on the grid and `readOnly: false` on the editable columns |
-| Sorting, column resize, column move | On | Off. Set `columnSorting`, `manualColumnResize`, `manualColumnMove` |
+| Sorting, column resize, column move | On | Off. Set `multiColumnSorting` (or `columnSorting` for one column at a time), `manualColumnResize`, `manualColumnMove` |
+| Paste past the last row | Drops the extra rows | **Adds rows**, and they have no row id. Set `allowInsertRow: false` on the grid. If you set `fillHandle`, also set its `autoInsertRow: false`, because dragging the handle ignores `allowInsertRow` |
 | `valueGetter` | `(params)`: reads any field from `params.data` | `(value, visualRow, visualColumn, cellMeta)`: gets the value of this cell only (since v16.1) |
 | `valueSetter` | `(params)`: changes `params.data`, returns `true` or `false` | `(value, visualRow, visualColumn, cellMeta)`: **returns the value to store** (since v16.1) |
 | `valueFormatter` | `(params)` | `(value, cellProperties)` (since v17.0) |
@@ -2776,9 +2778,9 @@ function, not a string.
 | `hide: true` | `hiddenColumns: { columns: [2] }` | Grid level, by column index |
 | `pinned: 'left'` / `'right'` | `fixedColumnsStart: n` / `fixedColumnsEnd: n` | A count, not a flag: move the pinned columns to the start or end of `columns`. `fixedColumnsEnd` since v19.0 |
 | `children` (column groups) | `nestedHeaders` | Header rows with `colspan`, separate from `columns` |
-| `sortable: false` | `columnSorting: { headerAction: false }` in the column | |
-| `comparator` | `columnSorting: { compareFunctionFactory }` in the column | Must handle `sortOrder` itself, see above |
 | Multi-column sort (Shift+click, on by default) | `multiColumnSorting: true` instead of `columnSorting` | Ctrl/Cmd+click. Only one of the two can be on |
+| `sortable: false` | `multiColumnSorting: { headerAction: false }` in the column | The column key must match the plugin that is on: with `columnSorting`, use `columnSorting: { ... }`. The other key is ignored without an error |
+| `comparator` | `multiColumnSorting: { compareFunctionFactory }` in the column | Same key rule. Must handle `sortOrder` itself, see above |
 | `filter: true` | `filters: true` and `dropdownMenu: true` | Both on the grid. The filter UI is in the column menu |
 
 ### Editing and display
@@ -2790,7 +2792,7 @@ function, not a string.
 | `cellRenderer` | `renderer` | See below |
 | `cellClass`, `cellClassRules` | `className`, or `cells` that returns `{ className }` | |
 | `valueFormatter` for money or dates | `numericFormat`, `dateFormat` | `Intl` options: `numericFormat` since v17.0, `dateFormat` on the `date` type since v18.0 |
-| `theme` | `themeName` or `theme` | The CSS variables differ; restyle instead of porting CSS |
+| `theme` | `themeName`, or `theme` (since v17.0) | The CSS variables differ; restyle instead of porting CSS |
 
 **React cell components:** pass the component to the `renderer` prop of `HotColumn` or `HotTable`. In a
 `columns` array it renders an empty cell, because only those props wrap components. Set
@@ -2862,9 +2864,9 @@ const settings = {
 };
 ```
 
-`nestedRows` does not support sorting: leave `columnSorting` off on this grid and sort the rows before you
-build the groups. Filtering works. The user cannot regroup by dragging a column, and the subtotal is written into the parent row's data, so leave
-parent rows out when you save.
+`nestedRows` does not support sorting: leave `columnSorting` and `multiColumnSorting` off on this grid and
+sort the rows before you build the groups. Filtering works. The user cannot regroup by dragging a column, and
+the subtotal is written into the parent row's data, so leave parent rows out when you save.
 
 ## Enterprise features in AG Grid that Handsontable includes
 
