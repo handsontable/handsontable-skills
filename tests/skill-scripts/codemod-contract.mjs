@@ -1,11 +1,11 @@
 // Checks that the output of @handsontable/codemod still has the shape the
 // handsontable skill describes. Called by codemod-contract.sh with:
-//   <skill dir> <run19.json> <run18.json> <list.json> <help.txt> <newest.json> <refusal.json> <report18.md>
+//   <skill dir> <run19.json> <run18.json> <list.json> <help.txt> <newest.json> <refusal.json> <report18.md> <pro6.json>
 // The runs and the list are pinned to --to 19.0; newest.json is the rule list with no --to.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [skillDir, run19Path, run18Path, listPath, helpPath, newestPath, refusalPath, reportPath] =
+const [skillDir, run19Path, run18Path, listPath, helpPath, newestPath, refusalPath, reportPath, pro6Path] =
   process.argv.slice(2);
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 const run19 = readJson(run19Path);
@@ -14,6 +14,7 @@ const list = readJson(listPath);
 const help = readFileSync(helpPath, 'utf8');
 const newest = readJson(newestPath);
 const refusal = readJson(refusalPath);
+const pro6 = readJson(pro6Path);
 const report18 = readFileSync(reportPath, 'utf8');
 
 let failed = false;
@@ -63,6 +64,12 @@ check('17.1 to 19.0: a whole-run note has scope "run", file null and files[]',
 check('18.1 to 19.0: every entry carries lines[]', run19.entries.every(entry => Array.isArray(entry.lines)));
 check('a refusal prints a document with exitCode 2 and an error',
   refusal.exitCode === 2 && typeof refusal.error === 'string');
+check('6 to 19.0: the list starts at the 7.0 migration',
+  list.rules.some(rule => rule.version === '7.0.0'));
+check('Handsontable Pro 6: the version is detected from handsontable-pro',
+  /^6\./.test(String(pro6.from)) && pro6.exitCode === 0);
+check('Handsontable Pro 6: 7.0.0/package-rename renames the import',
+  pro6.entries.some(entry => entry.ruleId === '7.0.0/package-rename' && entry.severity === 'changed'));
 const deleted = run18.entries.find(entry => entry.ruleId === '18.0.0/correct-format-removed');
 check('17.1 to 19.0: the entry of a deleted option is "changed" with marker true',
   deleted?.severity === 'changed' && deleted.marker === true, JSON.stringify(deleted));

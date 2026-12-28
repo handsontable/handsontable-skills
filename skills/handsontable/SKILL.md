@@ -489,11 +489,11 @@ something from scratch: https://handsontable.com/docs/react-data-grid/recipes/
 ## Upgrading a Project Between Versions
 
 Do not start by editing code by hand. Run `@handsontable/codemod`, the migration CLI from the Handsontable
-repository (projects on 16.1 or later): it rewrites what is certain and reports the rest. Then judge its report
-against the whole project: audit the rewrites and replace one the project proves wrong, finish the manual steps,
-decide the spots to review, and check the changes no rule covers. **Read `references/upgrade-workflow.md` before
-you run it or act on a report**: the command, what to tell the user about the code it downloads, how to treat
-each kind of entry, and what to do when the tool cannot run.
+repository (projects on 6.x or later, Handsontable Pro too): it rewrites what is certain and reports the rest.
+Then judge its report against the whole project: audit the rewrites and replace one the project proves wrong,
+finish the manual steps, decide the spots to review, and check the changes no rule covers. **Read
+`references/upgrade-workflow.md` before you run it or act on a report**: the command, what to tell the user
+about the code it downloads, how to treat each kind of entry, and what to do when the tool cannot run.
 
 ## Helper Scripts (run these instead of reasoning)
 

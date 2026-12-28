@@ -5,12 +5,14 @@ and reports everything else. You are the second one. The codemod reads one file 
 information, and never guesses, so its output is a starting point that you check against the whole
 project, finish, and correct where the project shows that a change is wrong.
 
-The per-version change lists are in `references/version-history.md`.
+The per-version change lists for 17.0 to 19.0 are in `references/version-history.md`. For an older step,
+the guide at an entry's `guideUrl` is the source.
 
 ## 1. Run it
 
 The package is not on npm yet, so run it from the `develop` branch of the Handsontable repository, in the
-project root. It needs network access, Node.js 20+, and a project on 16.1 or later.
+project root. It needs network access, Node.js 20+, and a project on `handsontable` or `handsontable-pro`
+6.x or later.
 
 ```bash
 CODEMOD='github:handsontable/handsontable#develop&path:/codemod'
@@ -26,7 +28,7 @@ install the package from the repository). The tool itself makes no network reque
 report.
 
 **If it cannot be fetched or run** (offline, a blocked registry or GitHub, Node.js below 20), say so, and
-migrate by hand from `references/version-history.md` and the migration guide. Never skip it silently, and do
+migrate by hand from `references/version-history.md` and the migration guide of each step. Never skip it silently, and do
 not present a hand migration as the codemod's result.
 
 1. **Start from a clean git tree.** The tool refuses to write when `git status` shows changes (untracked
@@ -56,10 +58,11 @@ not present a hand migration as the codemod's result.
 | `--aggressive` | Also rewrite settings objects found with medium confidence. Use it only after you have read the report of a normal run. |
 | `--no-todo` | Leave no `TODO(handsontable-codemod ...)` comments. The report is then the only record. |
 | `--include-draft` | Include a migration that is still a draft (the next major). Its rules can change before the release. |
-| `--allow-uncovered` | Run on a project older than 16.1. The report then starts with the guides the tool does not cover. |
+| `--allow-uncovered` | Run on a project older than 6.x. The report then starts with a note that says so. |
 
-Covered migrations: 16.1 to 17.0, 17.x to 18.0, 18.0 to 18.1, 18.1 to 19.0, chained in one run. A project
-older than 16.1 stops with exit code 2 and names the earlier migration guides: follow those first.
+Covered migrations: every step from 6.x to 19.0 (6.x to 7.0, 7.x to 8.0, and so on to 18.1 to 19.0),
+chained in one run. The version is detected from `handsontable` or `handsontable-pro`. A project older than
+6.x stops with exit code 2: no migration guide covers it, so it is upgraded to 6.x by hand first.
 
 Exit codes: `0` done (also when manual steps are left), `1` a file could not be read, parsed or written
 (the other files are migrated), `2` a usage error or a refusal. On `1` or `2`, read the `error` field.
@@ -94,6 +97,12 @@ one hop inside a file. Keep the change, adjust it, or replace it, and record why
   drop the `50` and test `width == null` in the callback (19.0 passes `undefined`). Where the tool
   could not rewrite, the same rule is a `review` entry: set `50` to keep the 18.1 width, unless such a
   callback or the project shows that the column should size itself.
+- A call on `this` in a hook or a menu function (`this.undo()`, `this.alter(...)`) is rewritten like the
+  same call on `hot` when the file shows that a grid gets the function, and only reported when it does not.
+  Not seen at all: a hook assigned later (`settings.afterChange = function () {...}`), a class method
+  passed as a hook (`this.onChange`), `rows.forEach(function () {...}, this)`, a menu exported on its own,
+  and `this` in a menu item's `checked` and in `isEmptyRow`, `isEmptyCol`, `getValue`, `valueGetter` and
+  `valueSetter`. Search the project for these shapes.
 - `18.0.0/correct-format-removed` deletes `correctFormat` (and a sibling rule deletes `datePickerConfig`)
   because the built-in cell types ignore them. A custom validator, editor or renderer in another file
   that reads the option is not seen. If one exists, restore the option or change that code with it.
@@ -160,6 +169,28 @@ their findings are ordinary `manual` and `review` entries without a marker. A Vu
 SCSS `<style>` block are rewritten and marked like any other file. Not seen at all: `angular.json` style entries and a `cells` function
 imported from another file.
 
+**A project several majors behind.** One run chains every step, so the report mixes versions: the
+`ruleId` prefix and the `notAutomated` `version` name the step, and `notAutomated` grows long (76 entries
+from 6.2 to 19.0 on a one-file project). Judge them all as below, and also:
+
+- **Handsontable Pro 6.** `7.0.0/package-rename` renames `handsontable-pro` and `@handsontable-pro/*` to
+  `handsontable` and `@handsontable/*` in imports, `require()` and stylesheet imports, and
+  `7.0.0/dependencies` does it in `package.json`. It does not read `angular.json`, `tsconfig.json` or a private registry configuration:
+  search them for `handsontable-pro`. From 7.0 every grid needs a license key: `7.0.0/license-key-missing`
+  is a `manual` entry for section 5.
+- **Old wrapper imports** are reported, never rewritten, because their successors have another API:
+  `@handsontable/react` (replaced by `@handsontable/react-wrapper` in 15.0), `@handsontable/angular`
+  (replaced by `@handsontable/angular-wrapper` for Angular 16+ in 16.0), and the Vue 2 wrapper
+  `@handsontable/vue` (deprecated in 16.1, removed in 17.0; `@handsontable/vue3` needs Vue 3, a decision for
+  the user). Port each component from its guide, not by renaming the import.
+- **One migration covers a whole line** (8.x, 15.x, 16.x), so a project already inside it skips that
+  step's rules. On 8.0 to 8.2, run `--from 7.4 --only "8.0.0/deep-import-paths" --dry-run`; with
+  `@handsontable/react` on 15.x, `--from 14.6 --only "15.0.0/react-*" --dry-run`; with
+  `@handsontable/angular` on 16.x, `--from 15.3 --only "16.0.0/angular-*" --dry-run`.
+- **Formulas.** From 9.0 the `formulas` plugin needs a HyperFormula engine: `formulas: true` is a
+  `manual` entry. A formula string in the code that HyperFormula writes another way is reported; one
+  stored in a server or a database is not seen, so tell the user to check those.
+
 ## 4. Work through `notAutomated`
 
 These are changes of the guides that leave no pattern the codemod can find. It cannot tell whether they
@@ -213,7 +244,7 @@ its review is decided. A rule that deletes an option (`18.0.0/correct-format-rem
 neither `counts.marked` nor `counts.markedReview` counts it. So the code can hold more markers than the
 two counts add up to. A marker for a spot to review reads like one for
 a manual step: the report says which it is. No marker exists for a step in an HTML page, a template or
-`package.json`, for notes on the whole run, or for the rules `18.1.0/license-key-missing`,
+`package.json`, for notes on the whole run, or for the rules `7.0.0/license-key-missing`, `18.1.0/license-key-missing`,
 `18.1.0/synthetic-header-mousedown` and `18.1.0/column-move-hooks`. Those are in the report only, so
 work from the `entries` list, not from the markers alone.
 

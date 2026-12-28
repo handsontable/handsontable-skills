@@ -227,7 +227,8 @@ The skill holds no migration rules of its own. For an upgrade it tells the agent
 and `skills/handsontable/references/upgrade-workflow.md` teaches the agent how to treat the report: audit
 the rewrites, finish the manual steps, decide the spots to review, and check the changes no rule covers.
 
-The package is not on npm yet, so the skill runs it from the `develop` branch. That branch moves, so
+It migrates projects from Handsontable or Handsontable Pro 6.x to the newest release. The package is not on
+npm yet, so the skill runs it from the `develop` branch. That branch moves, so
 `tests/skill-scripts/codemod-contract.sh` runs the codemod on the fixtures and fails when the JSON fields,
 the flags, or a rule id the skill names no longer exist. It runs on PRs and weekly, and a failed weekly run
 opens an issue. When the package is published to npm, replace the GitHub command in `upgrade-workflow.md`
