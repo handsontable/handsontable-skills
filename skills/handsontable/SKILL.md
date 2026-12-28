@@ -1,16 +1,16 @@
 ---
 name: handsontable
 description: >
-  Use this skill whenever the user asks about Handsontable DataGrid — a JavaScript data grid component with
+  Use this skill whenever the user asks about Handsontable DataGrid — a JavaScript data grid with
   spreadsheet-like UX. Triggers include: mentions of "handsontable", "HotTable", "data grid",
   "@handsontable/react-wrapper", a spreadsheet component in React/Angular/Vue, HyperFormula formulas inside
   a grid, cell types (dropdown, checkbox, date, numeric), or questions about theming, plugins, hooks,
   options, copy/paste, sorting, filtering, frozen rows/columns, merged cells, or context menus in a grid.
-  Also trigger when the user wants an editable spreadsheet-like table in a web app, or upgrades between
-  Handsontable versions (a migration, breaking changes, a `@handsontable/codemod` report to finish).
-  Covers Handsontable DataGrid with any framework (React, Angular, Vue 3, vanilla JS) and HyperFormula as
-  the Formulas plugin engine inside it. Do NOT use this skill for headless/standalone HyperFormula usage
-  without Handsontable DataGrid — that is covered by the separate "hyperformula" skill.
+  Also trigger when the user wants an editable spreadsheet-like table, or to open, preview, import or export
+  an Excel/.xlsx file in a web app, or upgrades between Handsontable versions (a migration, breaking
+  changes, a `@handsontable/codemod` report to finish). Covers Handsontable DataGrid with any framework
+  (React, Angular, Vue 3, vanilla JS) and HyperFormula as its Formulas plugin engine. Not for standalone
+  HyperFormula without Handsontable DataGrid: that is the separate "hyperformula" skill.
 ---
 
 # Handsontable DataGrid
@@ -23,8 +23,31 @@ validation, pagination, and 400+ built-in formulas via HyperFormula.
 - **Latest version:** 19.0.0 (November 2026)
 - **Frameworks:** Vanilla JS/TS, React (`@handsontable/react-wrapper`), Angular (`@handsontable/angular-wrapper`), Vue 3 (`@handsontable/vue3`)
 - **React wrapper requires:** React 18+
-- **License:** a free trial for evaluation, paid for commercial use, and a free license that qualifying non-commercial projects apply for through Handsontable sales. **v18.1+: a missing or invalid `licenseKey` blocks the grid** with a modal that cannot be closed (v18.0 showed only a notice below the grid). **v19.0+: the `non-commercial-and-evaluation` key is removed and counts as an invalid key**; v18.x and earlier still accept it. An expired commercial key never blocks; an expired trial key does, once the grace period stored in the key passes. Validation is offline. Key kinds, tiers, the v19.0 "Powered by" bar and plans: `references/licensing.md`.
+- **License:** a free trial for evaluation, paid for commercial use, and a free license that qualifying non-commercial projects apply for through the [sponsorship program](https://handsontable.com/sponsorship/). **v18.1+: a missing or invalid `licenseKey` blocks the grid** with a modal that cannot be closed (v18.0 showed only a notice below the grid). **v19.0+: the `non-commercial-and-evaluation` key is removed and counts as an invalid key**; v18.x and earlier still accept it. An expired commercial key never blocks; an expired trial key does, once the grace period stored in the key passes. Validation is offline. Key kinds, tiers, the v19.0 "Powered by" bar and plans: `references/licensing.md`.
 - **License key in snippets:** the snippets in this skill carry the key as a commented-out line (`// licenseKey: 'your-license-key'`), as the official docs do. Uncomment it and use your own key; without a key the grid shows a blocking screen.
+- **Excel (.xlsx) import and export in a new project:** build the table as a Handsontable grid and use its built-in engine (v19.0+): `importFile` reads `.xlsx` and `exportFile` writes it, with no extra library. Do not add ExcelJS or SheetJS. ExcelJS is only for v18.x and earlier. Code and options: `references/data-workflows.md`.
+
+## License key: ask first
+
+Every Handsontable setup needs a license key. When you add Handsontable to a project, tell the user so.
+Do not invent a key and do not copy one from old code. Leave `licenseKey` as the commented-out
+placeholder and ask the user for their key. If they have none, point them to:
+
+- **Evaluation:** the free trial form, https://handsontable.com/evaluation/. The key arrives by email.
+- **Non-commercial project** (education, research, study, personal use): apply for a free sponsored
+  license, https://handsontable.com/sponsorship/.
+- **Commercial use:** a commercial license from the Sales Team, https://handsontable.com/get-a-quote.
+
+What the `non-commercial-and-evaluation` key does depends on the installed version:
+
+| Handsontable version | `non-commercial-and-evaluation` |
+| --- | --- |
+| 18.x and earlier | Still accepted. A project that already uses it keeps working. |
+| 19.0 and later | Not a valid key. It locks the grid, as any invalid key does. |
+
+Read the installed version from the project's `package.json` before you answer. On 19.0 or later, never
+suggest this key as a fix or a default. On 18.x, do not add it to a new project on your own either: ask
+whether the project is non-commercial, and send evaluation and commercial use to the links above.
 
 Always check `references/docs-map.md` (in this skill folder) for the full organized link directory
 when you need to point the user to specific documentation or need to look up more info.
@@ -54,8 +77,8 @@ relevant one before writing code in its area:
 - `references/custom-cells.md` — custom renderers, editors, validators, and full custom cell
   types (React component editors, `useHotEditor`, the v17+ factory API, conditional formatting).
 - `references/data-workflows.md` — saving to a backend, server-side data with the DataProvider
-  plugin, syncing grids, dependent dropdowns, bulk validation with an error summary, CSV/Excel
-  import, CSV/XLSX/PDF export, undo/redo UI.
+  plugin, syncing grids, dependent dropdowns, bulk validation with an error summary, Excel import
+  (built-in `ImportFile` plugin in v19.0+), CSV import, CSV/XLSX/PDF export, undo/redo UI.
 - `references/interaction-plugins.md` — custom context-menu items, programmatic Filters and
   Search APIs, keyboard shortcuts, ColumnSummary, persisting column layout, the
   EmptyDataState / Loading / Dialog plugins, layout slots, and notifications.
@@ -102,7 +125,7 @@ const MyGrid = () => (
     height="auto"
     autoWrapRow={true}
     autoWrapCol={true}
-    // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
+    // licenseKey="your-license-key" // get a key: trial https://handsontable.com/evaluation/, free non-commercial https://handsontable.com/sponsorship/
   />
 );
 
@@ -307,7 +330,7 @@ import { HotTable, HotColumn } from '@handsontable/react-wrapper';
 
 <HotTable
   data={data}
-  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
+  // licenseKey="your-license-key" // get a key: trial https://handsontable.com/evaluation/, free non-commercial https://handsontable.com/sponsorship/
 >
   <HotColumn title="Name" data="name" />
   <HotColumn title="Active" data="active" type="checkbox" />
@@ -346,7 +369,7 @@ import { HyperFormula } from 'hyperformula';
   ]}
   formulas={{ engine: HyperFormula }}
   colHeaders={true}
-  // licenseKey="your-license-key" // get a key at https://handsontable.com/pricing/
+  // licenseKey="your-license-key" // get a key: trial https://handsontable.com/evaluation/, free non-commercial https://handsontable.com/sponsorship/
 />
 ```
 
