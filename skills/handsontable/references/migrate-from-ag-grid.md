@@ -99,8 +99,15 @@ export const Products = ({ products, onSave }) => {
         if (!changes || source === 'loadData' || source === 'updateData') {
           return;
         }
-        changes.forEach(([row, prop, , newValue]) => {
-          onSave(hotRef.current.hotInstance.getRowId(row), prop, newValue);
+        const hot = hotRef.current.hotInstance;
+
+        changes.forEach((change) => {
+          const [, prop, oldValue, newValue] = change;
+
+          if (oldValue !== newValue) {
+            // The visual row in `change[0]` can be null (v19.0), so go through the physical row.
+            onSave(hot.getRowIdAtPhysicalRow(hot.getPhysicalRowOfChange(change)), prop, newValue);
+          }
         });
       }}
     />
@@ -120,6 +127,7 @@ These port without an error message, or fail only at run time.
 | `valueSetter` | `(params)`: changes `params.data`, returns `true` or `false` | `(value, visualRow, visualColumn, cellMeta)`: **returns the value to store** (since v16.1) |
 | `valueFormatter` | `(params)` | `(value, cellProperties)` (since v17.0) |
 | `valueParser` | `(params)`: also runs on paste and fill | `(value, cellProperties)`: runs only for a value from the cell editor (since v17.0) |
+| Sort comparator | `comparator(a, b, ...)`: the grid inverts the result for descending order | `compareFunctionFactory(sortOrder, columnMeta)` returns `(a, b) => number`: **you invert it** |
 | Row address | Row node, or the string id from `getRowId` | Visual index in most methods and hooks, physical index in the source data, or `rowId` (since v19.0) |
 
 - **A setter that returns `true` corrupts the data.** Handsontable stores the returned value, so an AG Grid
@@ -127,7 +135,10 @@ These port without an error message, or fail only at run time.
 - **Reject an edit** with a `validator` and `allowInvalid: false`, or set that change to `null` in
   `beforeChange`.
 - **Parse pasted values** in `valueSetter`. It runs for the editor, paste, fill and API writes.
-- AG Grid also accepts these four as string expressions. Handsontable takes functions only.
+- **Port a comparator** as
+  `compareFunctionFactory: (sortOrder) => (a, b) => (sortOrder === 'asc' ? 1 : -1) * compare(a, b)`. Without
+  `sortOrder`, ascending and descending give the same order. It gets the two values only, no row nodes.
+- AG Grid also accepts the four value callbacks as string expressions. Handsontable takes functions only.
 
 ### Getter and setter pairs: use a `data` function
 
@@ -181,7 +192,9 @@ function, not a string.
 | `api.setGridOption('rowData', rows)` | `hot.updateData(rows)` keeps the view state, `hot.loadData(rows)` resets it | The wrappers call `updateData()` when `data` changes |
 | `rowSelection: { mode: 'multiRow' }` | `rowSelection: true` or `{ mode: 'multiRow' }` | Since v19.0. `getPlugin('rowSelection').getSelectedRowsData()` replaces `api.getSelectedRows()` |
 | `pagination`, `paginationPageSize` | `pagination: { pageSize: 100 }` | Since v16.1 |
-| `pinnedTopRowData`, `pinnedBottomRowData` | `fixedRowsTop`, `fixedRowsBottom` | Not the same: these freeze the first or last rows of `data`. They keep their place when the user sorts, but they are part of the data and a filter can remove them |
+| `pinnedTopRowData`, `pinnedBottomRowData` | `fixedRowsTop`, `fixedRowsBottom` | Not the same: these freeze the first or last rows of `data`. They keep their place on sort (since v18.0). A filter can remove them unless you set `filters: { filterFixedRows: false }` (since v19.0) |
+| `rowDrag`, `rowDragManaged` | `manualRowMove: true` and `rowHeaders: true` | The user drags the row header |
+| `quickFilterText` | No direct option | The `search` plugin only highlights matches. To hide the other rows, filter the data yourself |
 | `serverSideDatasource`, `rowModelType: 'serverSide'` | `dataProvider` | Since v17.1. Loads pages, not blocks on scroll. `references/data-workflows.md` |
 
 ### Columns
@@ -198,7 +211,8 @@ function, not a string.
 | `pinned: 'left'` / `'right'` | `fixedColumnsStart: n` / `fixedColumnsEnd: n` | A count, not a flag: move the pinned columns to the start or end of `columns`. `fixedColumnsEnd` since v19.0 |
 | `children` (column groups) | `nestedHeaders` | Header rows with `colspan`, separate from `columns` |
 | `sortable: false` | `columnSorting: { headerAction: false }` in the column | |
-| `comparator` | `columnSorting: { compareFunctionFactory }` in the column | Takes `(sortOrder, columnMeta)` and returns the compare function |
+| `comparator` | `columnSorting: { compareFunctionFactory }` in the column | Must handle `sortOrder` itself, see above |
+| Multi-column sort (Shift+click, on by default) | `multiColumnSorting: true` instead of `columnSorting` | Ctrl/Cmd+click. Only one of the two can be on |
 | `filter: true` | `filters: true` and `dropdownMenu: true` | Both on the grid. The filter UI is in the column menu |
 
 ### Editing and display
@@ -209,7 +223,7 @@ function, not a string.
 | `cellEditor` | `type` (`'numeric'`, `'date'`, `'checkbox'`, `'dropdown'`, ...) or `editor` | A `type` sets the editor, renderer and validator together. `references/custom-cells.md` |
 | `cellRenderer` | `renderer` | See below |
 | `cellClass`, `cellClassRules` | `className`, or `cells` that returns `{ className }` | |
-| `valueFormatter` for money or dates | `numericFormat`, `dateFormat` | `Intl` options (since v18.0) |
+| `valueFormatter` for money or dates | `numericFormat`, `dateFormat` | `Intl` options: `numericFormat` since v17.0, `dateFormat` on the `date` type since v18.0 |
 | `theme` | `themeName` or `theme` | The CSS variables differ; restyle instead of porting CSS |
 
 **React cell components:** pass the component to the `renderer` prop of `HotColumn` or `HotTable`. In a
@@ -221,13 +235,13 @@ function, not a string.
 
 | AG Grid | Handsontable | Note |
 | --- | --- | --- |
-| `onCellValueChanged` | `afterChange(changes, source)` | One call for many cells. `changes` is `null` when data loads |
+| `onCellValueChanged` | `afterChange(changes, source)` | One call for many cells. `changes` is `null` when data loads. It also reports writes that did not change the value |
 | `onGridReady` | `afterInit`, or the ref's `hotInstance` | |
 | `onSelectionChanged` | `afterRowSelectionChange` | Since v19.0, with `rowSelection` on |
 | `onSortChanged`, `onFilterChanged` | `afterColumnSort`, `afterFilter` | |
 | `api.getState()` / `api.setState()` | `hot.getPlugin('viewState').getViewState()` / `.setViewState()` | Since v19.0. The shapes differ: saved AG Grid states cannot be loaded |
 | `api.exportDataAsCsv()` | `hot.getPlugin('exportFile').downloadFile('csv')` | |
-| `api.exportDataAsExcel()` | `hot.getPlugin('exportFile').downloadFileAsync('xlsx')` with `exportFile: true` | Built in since v19.0; v17.1 to v18.x need ExcelJS |
+| `api.exportDataAsExcel()` | `hot.getPlugin('exportFile').downloadFileAsync('xlsx')` | Built in since v19.0; v17.1 to v18.x need ExcelJS |
 | `api.undoCellEditing()` | `hot.getPlugin('undoRedo').undo()` | On by default |
 
 ## Gaps
@@ -282,7 +296,8 @@ const settings = {
 };
 ```
 
-The user cannot regroup by dragging a column, and the subtotal is written into the parent row's data, so leave
+`nestedRows` does not support sorting: leave `columnSorting` off on this grid and sort the rows before you
+build the groups. Filtering works. The user cannot regroup by dragging a column, and the subtotal is written into the parent row's data, so leave
 parent rows out when you save.
 
 ## Enterprise features in AG Grid that Handsontable includes
