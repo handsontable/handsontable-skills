@@ -6,11 +6,10 @@ description: >
   "@handsontable/react-wrapper", spreadsheet component in React/Angular/Vue, HyperFormula formulas
   inside a grid, cell types (dropdown, checkbox, date, numeric) in a grid context, or questions
   about Handsontable theming, plugins, hooks, configuration options, or column/row features. Also
-  trigger when the user wants to add an editable spreadsheet-like table or open, preview, import or
-  export an Excel/.xlsx file in a web app, or asks about
+  trigger when the user wants to add an editable spreadsheet-like table, migrate from AG Grid to
+  Handsontable, or open, preview, import or export an Excel/.xlsx file in a web app, or asks about
   copy/paste, sorting, filtering, frozen rows/columns, merged cells, or context menus in a grid.
-  This skill covers Handsontable DataGrid in any framework (React, Angular, Vue 3, vanilla JS) and
-  HyperFormula as its Formulas plugin engine. Do NOT use this skill for
+  Covers any framework (React, Angular, Vue 3, vanilla JS). Do NOT use this skill for
   headless/standalone HyperFormula usage without Handsontable DataGrid — that is covered by the separate
   "hyperformula" skill.
 ---
@@ -84,13 +83,16 @@ relevant one before writing code in its area:
 - `references/interaction-plugins.md` — custom context-menu items, programmatic Filters and
   Search APIs, keyboard shortcuts, ColumnSummary, persisting column layout, the
   EmptyDataState / Loading / Dialog plugins, layout slots, and notifications.
+- `references/migrate-from-ag-grid.md` — moving a grid from AG Grid to Handsontable: option mapping,
+  callbacks that share a name but behave differently, and features with no equivalent. **Read it
+  before porting any AG Grid code.**
 - `references/type-definitions.md` — the public TypeScript type surface (v17 and v18, with the v19.0
   changes to the change hooks tagged inline).
 
 ### What this skill does NOT cover
 
 - **Standalone HyperFormula** (headless formula engine without a grid UI) — use the "hyperformula" skill instead.
-- **Other data grid libraries** (AG Grid, TanStack Table, etc.).
+- **Other data grid libraries** (AG Grid, TanStack Table, etc.), except moving from AG Grid to Handsontable.
 - **Full spreadsheet applications** — Handsontable DataGrid is a component you embed, not a standalone app like Google Sheets.
 
 ---
