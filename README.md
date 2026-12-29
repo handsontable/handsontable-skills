@@ -19,7 +19,7 @@ Agent skills for [Handsontable DataGrid](https://handsontable.com) (data grid co
 
 | Skill | What it covers |
 |-------|---------------|
-| **handsontable** | The data grid component — React/Angular/Vue/vanilla JS setup, configuration, theming, cell types, sorting, filtering, formulas (via HyperFormula), hooks, performance, and v17 migration. |
+| **handsontable** | The data grid component — React/Angular/Vue/vanilla JS setup, configuration, theming, cell types, sorting, filtering, formulas (via HyperFormula), hooks, performance, version upgrades, and migration from AG Grid. |
 | **hyperformula** | The headless calculation engine — instance creation, CRUD, custom functions, named expressions, error handling, batch operations, and Node.js usage. |
 
 **When to use which:** If you're building a visible grid in a web app, use `handsontable`. If you're evaluating formulas programmatically without a UI (server-side calculations, pricing engines, what-if analysis), use `hyperformula`. Both skills cross-reference each other.
@@ -290,7 +290,7 @@ After touching `.claude-plugin/` (or adding/removing a skill), confirm Claude Co
 
 `evals/` holds one case per common support question: React setup, the license key, the license step of a
 first setup, the 17 → 18 and 18.1 → 19.0 migrations, a custom cell editor, formulas, the formula bar, server-side data, theming, the
-Angular license setup, the 19.0 "Powered by" bar, Next.js, and the Filters API.
+Angular license setup, the 19.0 "Powered by" bar, Next.js, the Filters API, and moving from AG Grid.
 `claude plugin eval` runs each case twice, once with this plugin loaded and once with no plugin at all,
 and reports both scores and the difference (Δ). Δ shows what the skill adds over the bare model; the
 with-skill score is the regression net when you trim or rewrite `SKILL.md`. Some cases pass only with
@@ -324,7 +324,7 @@ HT_EVAL_ABLATION=none ./scripts/run-evals.sh handsontable  # with-skill arm only
 
 The script pins the model under test and the judge model, and fails when a case's with-skill score is
 below 0.8. `HT_EVAL_*` variables override the defaults (see the script header). A full handsontable run
-is 14 cases × 3 runs × 2 arms, about 84 agent runs. Results and an HTML report go to `evals/results/`
+is 17 cases × 3 runs × 2 arms, about 102 agent runs. Results and an HTML report go to `evals/results/`
 (gitignored).
 
 Both release workflows call `evals.yml` before they publish, so a tag whose skill falls below the
@@ -452,7 +452,7 @@ We welcome contributions to improve these skills. A few things to know about how
 
 **Design philosophy.** These skills are intentionally conceptual rather than exhaustive. They teach Claude how to think about each product — when to use what, common patterns, pitfalls to avoid — rather than trying to replicate the full documentation. The goal is for the skills to remain useful across product versions with minimal updates.
 
-**Progressive disclosure via `references/`.** Each skill keeps `SKILL.md` short (under ~550 lines) as the always-loaded entry point, and pushes detail into `references/*.md` files that Claude reads on demand. The `handsontable` skill has eight topic references (version-history, licensing, installation, formulas, custom-cells, data-workflows, interaction-plugins, type-definitions) plus the `docs-map.md` link directory; the `hyperformula` skill is split into seven topic-specific reference files (api-quickref, configuration, custom-functions, error-handling, general-pitfalls, getting-started, vue3) plus the docs map. Both patterns are valid — split when one file grows past readability.
+**Progressive disclosure via `references/`.** Each skill keeps `SKILL.md` short (under ~550 lines) as the always-loaded entry point, and pushes detail into `references/*.md` files that Claude reads on demand. The `handsontable` skill has nine topic references (version-history, licensing, installation, formulas, custom-cells, data-workflows, interaction-plugins, migrate-from-ag-grid, type-definitions) plus the `docs-map.md` link directory; the `hyperformula` skill is split into seven topic-specific reference files (api-quickref, configuration, custom-functions, error-handling, general-pitfalls, getting-started, vue3) plus the docs map. Both patterns are valid — split when one file grows past readability.
 
 **Why this works.** Claude reads `SKILL.md` on every invocation, so it always has the conceptual foundation. For specifics, it follows links from the docs-map (or the topic-specific references) to the live docs. This approach means a new product version typically only requires updating version numbers and adding new entries — not rewriting the skill.
 

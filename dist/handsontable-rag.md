@@ -11,14 +11,15 @@ name: handsontable
 description: >
   Use this skill whenever the user asks about Handsontable DataGrid — a JavaScript data grid with
   spreadsheet-like UX. Triggers include: mentions of "handsontable", "HotTable", "data grid",
-  "@handsontable/react-wrapper", a spreadsheet component in React/Angular/Vue, HyperFormula formulas inside
-  a grid, cell types (dropdown, checkbox, date, numeric), or questions about theming, plugins, hooks,
-  options, copy/paste, sorting, filtering, frozen rows/columns, merged cells, or context menus in a grid.
-  Also trigger when the user wants an editable spreadsheet-like table, or to open, preview, import or export
-  an Excel/.xlsx file in a web app, or upgrades between Handsontable versions (a migration, breaking
-  changes, a `@handsontable/codemod` report to finish). Covers Handsontable DataGrid with any framework
-  (React, Angular, Vue 3, vanilla JS) and HyperFormula as its Formulas plugin engine. Not for standalone
-  HyperFormula without Handsontable DataGrid: that is the separate "hyperformula" skill.
+  "@handsontable/react-wrapper", spreadsheet component in React/Angular/Vue, HyperFormula formulas
+  inside a grid, cell types (dropdown, checkbox, date, numeric) in a grid context, or questions
+  about Handsontable theming, plugins, hooks, configuration options, or column/row features. Also
+  trigger when the user wants to add an editable spreadsheet-like table, migrate from AG Grid to
+  Handsontable, or open, preview, import or export an Excel/.xlsx file in a web app, or asks about
+  copy/paste, sorting, filtering, frozen rows/columns, merged cells, or context menus in a grid.
+  Covers any framework (React, Angular, Vue 3, vanilla JS). Do NOT use this skill for
+  headless/standalone HyperFormula usage without Handsontable DataGrid — that is covered by the separate
+  "hyperformula" skill.
 ---
 
 # Handsontable DataGrid
@@ -75,7 +76,7 @@ relevant one before writing code in its area:
 - `references/version-history.md` — breaking changes and new features of v17.0, v17.1, v18.0,
   v18.1.x and v19.0. **Read it before any upgrade, migration, or "what changed" answer**, when
   the user is on a version older than 19.0, and for the wrapper border or date, time and number
-  format details. To upgrade a project's code, read `references/upgrade-workflow.md` (the codemod) too.
+  format details.
 - `references/licensing.md` — license kinds, plans, which keys block the grid, expiry, tiers, and the
   Angular `NON_COMMERCIAL_LICENSE` constant. Read it for any license key or lock-screen question.
 - `references/installation.md` — vanilla JS (npm and CDN), Angular, and Vue 3 setup.
@@ -90,13 +91,16 @@ relevant one before writing code in its area:
 - `references/interaction-plugins.md` — custom context-menu items, programmatic Filters and
   Search APIs, keyboard shortcuts, ColumnSummary, persisting column layout, the
   EmptyDataState / Loading / Dialog plugins, layout slots, and notifications.
+- `references/migrate-from-ag-grid.md` — moving a grid from AG Grid to Handsontable: option mapping,
+  callbacks that share a name but behave differently, and features with no equivalent. **Read it
+  before porting any AG Grid code.**
 - `references/type-definitions.md` — the public TypeScript type surface (v17 and v18, with the v19.0
   changes to the change hooks tagged inline).
 
 ### What this skill does NOT cover
 
 - **Standalone HyperFormula** (headless formula engine without a grid UI) — use the "hyperformula" skill instead.
-- **Other data grid libraries** (AG Grid, TanStack Table, etc.).
+- **Other data grid libraries** (AG Grid, TanStack Table, etc.), except moving from AG Grid to Handsontable.
 - **Full spreadsheet applications** — Handsontable DataGrid is a component you embed, not a standalone app like Google Sheets.
 
 ---
@@ -517,18 +521,9 @@ something from scratch: https://handsontable.com/docs/react-data-grid/recipes/
 
 ---
 
-## Upgrading a Project Between Versions
-
-Do not start by editing code by hand. Run `@handsontable/codemod`, the migration CLI from the Handsontable
-repository (projects on 6.x or later, Handsontable Pro too): it rewrites what is certain and reports the rest.
-Then judge its report against the whole project: audit the rewrites and replace one the project proves wrong,
-finish the manual steps, decide the spots to review, and check the changes no rule covers. **Read
-`references/upgrade-workflow.md` before you run it or act on a report**: the command, what to tell the user
-about the code it downloads, how to treat each kind of entry, and what to do when the tool cannot run.
-
 ## Helper Scripts (run these instead of reasoning)
 
-Two zero-dependency Node.js scripts ship in this skill's folder, under `scripts/`. Call them by their
+Four zero-dependency Node.js scripts ship in this skill's folder, under `scripts/`. Call them by their
 full path (`node <this skill's folder>/scripts/<name>.mjs`) with the user's project root as the working
 directory, or pass `--project <dir>`. They read option names, hook names, cell types and license states
 from the **installed** `handsontable` package, so their answers match the user's exact version. Prefer
@@ -538,12 +533,20 @@ them over judging from memory, and quote their output.
 | --- | --- | --- |
 | `validate-settings.mjs <settings file>` (`.json`, or an `.mjs` that exports the object) | Checking a settings object: typos with did-you-mean (`notifications` → `notification`), removed options and hooks, hooks set per column, unknown cell types, Numbro `numericFormat`, string `dateFormat`/`timeFormat` on 18.x, missing `licenseKey` | 1 on errors |
 | `license-doctor.mjs --key-file <file>` (or the `HANDSONTABLE_LICENSE_KEY` env var, or `--stdin`) | "Will this key block the grid?" — prints the state the installed version assigns (`missing`, `invalid`, `trial_hard_stop`, `release_expired`, …) and whether it blocks; flags pasted whitespace, quotes, typographic dashes, HyperFormula keys, and the `non-commercial-and-evaluation` key that v19.0 removed. Needs 18.1+ installed; to preview an upgrade, `npm i --prefix /tmp/ht-next handsontable@latest` and pass `--ht-dir /tmp/ht-next/node_modules/handsontable` | 1 if it blocks |
+| `migrate-v18.mjs [path] --project <dir>` | Upgrading to 18.x: lists every file:line to change with the migration-guide link. `--write` applies the mechanical fixes (`handsontable/common` imports, `--ht-wrapper-border-radius`, `wrapperBorderRadius`; `correctFormat` lines only once 18.x is installed). Top-level `build/`, `dist/`, `out/`, `coverage/`, `vendor/` are skipped and listed; unknown flags are rejected | 1 if manual items remain |
+| `migrate-v19.mjs [path] --project <dir>` | Upgrading from 18.1 to 19.0: lists every file:line with the migration-guide link, in two groups. "Needs a manual change" is code that stops working or is deprecated (the removed `non-commercial-and-evaluation` key, removed methods and types, `registerPlugin(Loading)` without `Dialog`, icon `::before` / `::after` selectors, `spliceCol()` / `spliceRow()`, the package versions, Browserslist targets below the 19.0 minimum). "Review" is behavior to check (`height: 'auto'`, `rowHeights`, array or function `colWidths`, a `beforeInit` in settings, `colToProp()` / `propToCol()`, custom editors, `dropdown` with `strict: false`, an `sr-SP` string outside the `language` option) and does not set the exit code. `--write` renames `columnHeaders` to `colHeaders` in an export call and, once 19.x is installed, `sr-SP` to `sr-Latn-RS` in the `language` option and `languages/sr-SP` paths, and `srSP` to `srLatnRS` where it is imported from `handsontable/i18n` | 1 if manual items remain |
 
-Both accept `--json`. Pass a real license key through `--key-file` or the env var (e.g. from the
+All four accept `--json`. Pass a real license key through `--key-file` or the env var (e.g. from the
 user's `.env`), not `--key`, so it stays out of the command line and the transcript. The license doctor
-never prints the full key. v19.0+ also ships its own runtime check, `validateSettings()` from
-`handsontable/settingsSchema`, which returns `{ valid, problems }` for a settings object without applying it
-(guide: https://handsontable.com/docs/react-data-grid/validate-settings/).
+never prints the full key.
+
+`migrate-v19.mjs` finds code patterns only. Many 19.0 changes show at run time (undo and redo, editors,
+wrapper re-renders), so after it runs, also work through the v19.0 section of `references/version-history.md` and the
+migration guide. It does not check code in inline `<script>` elements of `.html` files (for example a CDN page), so
+review those by hand. A `beforeInit` in settings is listed under Review, which does not set the exit code,
+but if it reads the grid it throws in 19.0 and the grid never finishes building. A project older than 18.x runs `migrate-v18.mjs` first. v19.0+ also ships its own runtime check,
+`validateSettings()` from `handsontable/settingsSchema`, which returns `{ valid, problems }` for a settings
+object without applying it (guide: https://handsontable.com/docs/react-data-grid/validate-settings/).
 
 ## Common Pitfalls
 
@@ -576,7 +579,8 @@ skill's folder.
 **Before answering any upgrade, migration, or "what changed in vX" question — and whenever the user is
 on a version older than 19.0 — read `references/version-history.md`.** It has a selection of the
 breaking changes and new features of v17.0, v17.1, v18.0, v18.1.x, and v19.0, with the
-migration-guide links. To change a project's code, run the codemod ("Upgrading a Project Between Versions").
+migration-guide links. For code, also run
+`migrate-v18.mjs` / `migrate-v19.mjs` (Helper Scripts above).
 
 What breaks in each release, in one line:
 
@@ -1501,7 +1505,7 @@ Docs: https://handsontable.com/docs/react-data-grid/recipes/import-export/export
 
 ## Undo/redo with a custom UI
 
-It is on by default (the option is `undo`, default `true`); drive it via `getPlugin('undoRedo')`, keep button state in sync
+Enable with `undoRedo: true`, drive it via `getPlugin('undoRedo')`, keep button state in sync
 from hooks:
 
 ```typescript
@@ -2558,6 +2562,322 @@ Release-by-release license changes (18.1, 18.1.2, 19.0) are in `references/versi
 
 ---
 
+## skills/handsontable/references/migrate-from-ag-grid.md
+
+# Migrating from AG Grid
+
+How to move a grid from AG Grid to Handsontable DataGrid. Checked against the AG Grid 37.0 docs and
+Handsontable 19.0.0; the patterns below were run on 19.0.0. The project may use an older AG Grid: names
+differ between its majors, so check them in the AG Grid docs of that version (add `.md` to a docs page URL to
+get it as Markdown).
+
+"Since" is the first Handsontable version that has the option. No version means v16.0 or earlier.
+
+## Workflow
+
+1. **Inventory.** List every AG Grid option, column property, event, `api` call and custom component the
+   project uses. Note the installed `ag-grid-*` packages and the Handsontable version you will install.
+2. **Name the gaps first.** Compare the list with "Gaps" below. If the grid depends on one, tell the user and
+   agree on a solution before you write code.
+3. **License key.** AG Grid Community is MIT and needs no key. Handsontable does: v18.1+ blocks the grid
+   without a valid one. Ask the user for theirs (`references/licensing.md`).
+4. **Port the options** with the mapping tables, then **the callbacks** with "Same name, different behavior".
+   Do not paste an AG Grid callback into Handsontable unchanged.
+5. **Check the settings** with `scripts/validate-settings.mjs`, then test in the running app: which cells
+   can be edited, sorting, filtering, paste, and what is saved after an edit.
+6. **Remove the `ag-grid-*` packages**, their CSS and module registration once no import is left.
+
+## Before and after (React)
+
+```jsx
+// Before: AG Grid
+import { AgGridReact } from 'ag-grid-react';
+import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
+
+ModuleRegistry.registerModules([AllCommunityModule]);
+
+const columnDefs = [
+  { field: 'sku', headerName: 'SKU', pinned: 'left' },
+  { field: 'name', headerName: 'Product', editable: true },
+  { field: 'price', headerName: 'Price', editable: true, valueFormatter: (p) => `$${p.value.toFixed(2)}` },
+  { field: 'quantity', headerName: 'Quantity', editable: true },
+  { headerName: 'Total', valueGetter: (p) => p.data.price * p.data.quantity },
+];
+
+export const Products = ({ products, onSave }) => (
+  <div style={{ height: 400 }}>
+    <AgGridReact
+      rowData={products}
+      columnDefs={columnDefs}
+      getRowId={(p) => p.data.sku}
+      onCellValueChanged={(e) => onSave(e.data.sku, e.colDef.field, e.newValue)}
+    />
+  </div>
+);
+```
+
+```jsx
+// After: Handsontable 19.0
+import { useRef } from 'react';
+import { HotTable } from '@handsontable/react-wrapper';
+import { registerAllModules } from 'handsontable/registry';
+import 'handsontable/styles/handsontable.min.css';
+import 'handsontable/styles/ht-theme-main.min.css';
+
+registerAllModules();
+
+// Keep the columns and the rowId function outside the component, so their identity is stable.
+const columns = [
+  { data: 'sku', title: 'SKU' },
+  { data: 'name', title: 'Product', readOnly: false },
+  {
+    data: 'price',
+    title: 'Price',
+    readOnly: false,
+    type: 'numeric',
+    locale: 'en-US',
+    numericFormat: { style: 'currency', currency: 'USD' },
+  },
+  { data: 'quantity', title: 'Quantity', readOnly: false, type: 'numeric' },
+  // Computed column: the function gets the row. The row can be missing, so check it.
+  { data: (row) => (row ? row.price * row.quantity : null), title: 'Total', type: 'numeric' },
+];
+const getRowId = (row) => row.sku;
+
+export const Products = ({ products, onSave }) => {
+  const hotRef = useRef(null);
+
+  return (
+    <HotTable
+      ref={hotRef}
+      // licenseKey="your-license-key"
+      themeName="ht-theme-main"
+      data={products}
+      columns={columns}
+      rowId={getRowId}
+      readOnly={true} // AG Grid default: a cell is read-only unless its column is editable
+      multiColumnSorting={true} // on by default in AG Grid; the key to add a column is Ctrl/Cmd here, not Shift
+      manualColumnResize={true} // on by default in AG Grid
+      manualColumnMove={true} // on by default in AG Grid
+      fixedColumnsStart={1}
+      allowInsertRow={false} // otherwise a paste past the last row adds rows without a SKU
+      height={400}
+      afterChange={(changes, source) => {
+        if (!changes || source === 'loadData' || source === 'updateData') {
+          return;
+        }
+        const hot = hotRef.current.hotInstance;
+
+        changes.forEach((change) => {
+          const [, prop, oldValue, newValue] = change;
+
+          if (oldValue !== newValue) {
+            // The visual row in `change[0]` can be null (v19.0), so go through the physical row.
+            onSave(hot.getRowIdAtPhysicalRow(hot.getPhysicalRowOfChange(change)), prop, newValue);
+          }
+        });
+      }}
+    />
+  );
+};
+```
+
+## Same name, different behavior
+
+These port without an error message, or fail only at run time.
+
+| | AG Grid | Handsontable |
+| --- | --- | --- |
+| Editing | Off unless the column sets `editable` | **On** unless `readOnly` is set. Set `readOnly: true` on the grid and `readOnly: false` on the editable columns |
+| Sorting, column resize, column move | On | Off. Set `multiColumnSorting` (or `columnSorting` for one column at a time), `manualColumnResize`, `manualColumnMove` |
+| Paste past the last row | Drops the extra rows | **Adds rows**, and they have no row id. Set `allowInsertRow: false` on the grid. If you set `fillHandle`, also set its `autoInsertRow: false`, because dragging the handle ignores `allowInsertRow` |
+| `valueGetter` | `(params)`: reads any field from `params.data` | `(value, visualRow, visualColumn, cellMeta)`: gets the value of this cell only (since v16.1) |
+| `valueSetter` | `(params)`: changes `params.data`, returns `true` or `false` | `(value, visualRow, visualColumn, cellMeta)`: **returns the value to store** (since v16.1) |
+| `valueFormatter` | `(params)` | `(value, cellProperties)` (since v17.0) |
+| `valueParser` | `(params)`: also runs on paste and fill | `(value, cellProperties)`: runs only for a value from the cell editor (since v17.0) |
+| Sort comparator | `comparator(a, b, ...)`: the grid inverts the result for descending order | `compareFunctionFactory(sortOrder, columnMeta)` returns `(a, b) => number`: **you invert it** |
+| Row address | Row node, or the string id from `getRowId` | Visual index in most methods and hooks, physical index in the source data, or `rowId` (since v19.0) |
+
+- **A setter that returns `true` corrupts the data.** Handsontable stores the returned value, so an AG Grid
+  setter pasted as it is writes `true` into the cell. One that returns `false` to reject an edit writes `false`.
+- **Reject an edit** with a `validator` and `allowInvalid: false`, or set that change to `null` in
+  `beforeChange`.
+- **Parse pasted values** in `valueSetter`. It runs for the editor, paste, fill and API writes.
+- **Port a comparator** as
+  `compareFunctionFactory: (sortOrder) => (a, b) => (sortOrder === 'asc' ? 1 : -1) * compare(a, b)`. Without
+  `sortOrder`, ascending and descending give the same order. It gets the two values only, no row nodes.
+- AG Grid also accepts the four value callbacks as string expressions. Handsontable takes functions only.
+
+### Getter and setter pairs: use a `data` function
+
+A `data` function receives the row itself, so it is the closest match when an AG Grid column reads or writes
+other fields. It is called with one argument to read and with two to write:
+
+```js
+// AG Grid
+{
+  headerName: 'Name',
+  editable: true,
+  valueGetter: (p) => `${p.data.first} ${p.data.last}`,
+  valueSetter: (p) => {
+    const [first, ...rest] = p.newValue.split(' ');
+    p.data.first = first;
+    p.data.last = rest.join(' ');
+    return true;
+  },
+}
+
+// Handsontable: a regular function, because an arrow function has no `arguments`
+{
+  title: 'Name',
+  readOnly: false,
+  data: function(row, value) {
+    if (arguments.length === 1) {
+      return row ? `${row.first} ${row.last}` : null;
+    }
+    if (row) {
+      const [first, ...rest] = String(value ?? '').split(' ');
+      row.first = first;
+      row.last = rest.join(' ');
+    }
+  },
+}
+```
+
+Sorting, filtering and undo work on such a column. In `beforeChange` and `afterChange`, `prop` is then the
+function, not a string.
+
+## Mapping
+
+### Data and rows
+
+| AG Grid | Handsontable | Note |
+| --- | --- | --- |
+| `rowData` | `data` | Both grids write edits into the objects you pass |
+| `getRowId: (params) => id` | `rowId: 'id'` or `(row) => id` | Since v19.0. Keep the function identity stable in React |
+| `api.getRowNode(id)` | `hot.getVisualRowById(id)`, `hot.getPhysicalRowById(id)` | Since v19.0 |
+| `api.applyTransaction({ add, update, remove })` | No single call: `hot.alter()`, `hot.setDataAtRowIdProp(id, prop, value)` (v19.0), or `hot.updateData(rows)` | Wrap several calls in `hot.batch()` |
+| `api.setGridOption('rowData', rows)` | `hot.updateData(rows)` keeps the view state, `hot.loadData(rows)` resets it | The wrappers call `updateData()` when `data` changes |
+| `rowSelection: { mode: 'multiRow' }` | `rowSelection: true` or `{ mode: 'multiRow' }` | Since v19.0. `getPlugin('rowSelection').getSelectedRowsData()` replaces `api.getSelectedRows()` |
+| `pagination`, `paginationPageSize` | `pagination: { pageSize: 100 }` | Since v16.1 |
+| `pinnedTopRowData`, `pinnedBottomRowData` | `fixedRowsTop`, `fixedRowsBottom` | Not the same: these freeze the first or last rows of `data`. They keep their place on sort (since v18.0). A filter can remove them unless you set `filters: { filterFixedRows: false }` (since v19.0) |
+| `rowDrag`, `rowDragManaged` | `manualRowMove: true` and `rowHeaders: true` | The user drags the row header |
+| `quickFilterText` | No direct option | The `search` plugin only highlights matches. To hide the other rows, filter the data yourself |
+| `serverSideDatasource`, `rowModelType: 'serverSide'` | `dataProvider` | Since v17.1. Loads pages, not blocks on scroll. `references/data-workflows.md` |
+
+### Columns
+
+| AG Grid | Handsontable | Note |
+| --- | --- | --- |
+| `columnDefs` | `columns` | `HotColumn` children also work in React |
+| `defaultColDef` | The same option at the grid level | Column options override grid options |
+| `field` | `data` | Dot notation works in both |
+| `headerName` | `title` | |
+| `width` | `width` in the column, or grid-level `colWidths` | |
+| `flex` | `stretchH: 'all'` | Fills the width, but has no per-column proportions |
+| `hide: true` | `hiddenColumns: { columns: [2] }` | Grid level, by column index |
+| `pinned: 'left'` / `'right'` | `fixedColumnsStart: n` / `fixedColumnsEnd: n` | A count, not a flag: move the pinned columns to the start or end of `columns`. `fixedColumnsEnd` since v19.0 |
+| `children` (column groups) | `nestedHeaders` | Header rows with `colspan`, separate from `columns` |
+| Multi-column sort (Shift+click, on by default) | `multiColumnSorting: true` instead of `columnSorting` | Ctrl/Cmd+click. Only one of the two can be on |
+| `sortable: false` | `multiColumnSorting: { headerAction: false }` in the column | The column key must match the plugin that is on: with `columnSorting`, use `columnSorting: { ... }`. The other key is ignored without an error |
+| `comparator` | `multiColumnSorting: { compareFunctionFactory }` in the column | Same key rule. Must handle `sortOrder` itself, see above |
+| `filter: true` | `filters: true` and `dropdownMenu: true` | Both on the grid. The filter UI is in the column menu |
+
+### Editing and display
+
+| AG Grid | Handsontable | Note |
+| --- | --- | --- |
+| `editable: (params) => boolean` | `cells(row, column, prop) { return { readOnly } }` | `row` is a physical index |
+| `cellEditor` | `type` (`'numeric'`, `'date'`, `'checkbox'`, `'dropdown'`, ...) or `editor` | A `type` sets the editor, renderer and validator together. `references/custom-cells.md` |
+| `cellRenderer` | `renderer` | See below |
+| `cellClass`, `cellClassRules` | `className`, or `cells` that returns `{ className }` | |
+| `valueFormatter` for money or dates | `numericFormat`, `dateFormat` | `Intl` options: `numericFormat` since v17.0, `dateFormat` on the `date` type since v18.0 |
+| `theme` | `themeName`, or `theme` (since v17.0) | The CSS variables differ; restyle instead of porting CSS |
+
+**React cell components:** pass the component to the `renderer` prop of `HotColumn` or `HotTable`. In a
+`columns` array it renders an empty cell, because only those props wrap components. Set
+`autoRowSize={false}` and `autoColumnSize={false}` with it. The component receives `value`, `row`, `col`,
+`prop`, `TD` and `cellProperties`, not `params`.
+
+### Events, state and export
+
+| AG Grid | Handsontable | Note |
+| --- | --- | --- |
+| `onCellValueChanged` | `afterChange(changes, source)` | One call for many cells. `changes` is `null` when data loads. It also reports writes that did not change the value |
+| `onGridReady` | `afterInit`, or the ref's `hotInstance` | |
+| `onSelectionChanged` | `afterRowSelectionChange` | Since v19.0, with `rowSelection` on |
+| `onSortChanged`, `onFilterChanged` | `afterColumnSort`, `afterFilter` | |
+| `api.getState()` / `api.setState()` | `hot.getPlugin('viewState').getViewState()` / `.setViewState()` | Since v19.0. The shapes differ: saved AG Grid states cannot be loaded |
+| `api.exportDataAsCsv()` | `hot.getPlugin('exportFile').downloadFile('csv')` | |
+| `api.exportDataAsExcel()` | `hot.getPlugin('exportFile').downloadFileAsync('xlsx')` | Built in since v19.0; v17.1 to v18.x need ExcelJS |
+| `api.undoCellEditing()` | `hot.getPlugin('undoRedo').undo()` | On by default |
+
+## Gaps
+
+Say these openly. Do not invent an option for them.
+
+**Not built in:** pivoting (`pivot`, `pivotMode`), integrated charts, master/detail with a separate grid in
+the detail row, and the side bar with tool panels. Options: keep that screen on AG Grid, prepare the data
+before it reaches the grid (pivoting), or build it next to the grid with another library (charts).
+
+**Partial: row grouping with aggregation** (`rowGroup`, `aggFunc`). Handsontable does not group rows by a
+column. Build the groups in your code, then show them with `nestedRows` and add subtotals with `columnSummary`:
+
+```js
+// Rows such as { team: 'North', member: 'Ann', amount: 20 }
+const groups = new Map();
+
+rows.forEach((row) => {
+  if (!groups.has(row.team)) {
+    groups.set(row.team, { team: row.team, member: null, amount: null, __children: [] });
+  }
+  groups.get(row.team).__children.push({ ...row });
+});
+
+const data = [...groups.values()];
+
+// One subtotal per group. Rows are physical indexes: each parent is followed by its children.
+const columnSummary = () => {
+  let nextRow = 0;
+
+  return data.map((group) => {
+    const parentRow = nextRow;
+
+    nextRow += group.__children.length + 1;
+
+    return {
+      type: 'sum',
+      sourceColumn: 2,
+      destinationColumn: 2,
+      destinationRow: parentRow,
+      ranges: [[parentRow + 1, nextRow - 1]],
+    };
+  });
+};
+
+const settings = {
+  data,
+  columns: [{ data: 'team' }, { data: 'member' }, { data: 'amount', type: 'numeric' }],
+  columnSummary,
+  nestedRows: true,
+  rowHeaders: true, // holds the expand and collapse buttons
+};
+```
+
+`nestedRows` does not support sorting: leave `columnSorting` and `multiColumnSorting` off on this grid and
+sort the rows before you build the groups. Filtering works. The user cannot regroup by dragging a column, and
+the subtotal is written into the parent row's data, so leave parent rows out when you save.
+
+## Enterprise features in AG Grid that Handsontable includes
+
+These need AG Grid Enterprise, so they are often why a Community project moves: cell range selection,
+clipboard, context menu, column menu, Excel export, and formulas. In Handsontable they are part of the
+product, and formulas use HyperFormula as the engine (`references/formulas.md`). Do not call formulas unique to
+Handsontable: AG Grid Enterprise has them too. Do not quote prices; send the user to
+https://handsontable.com/pricing.
+
+---
+
 ## skills/handsontable/references/type-definitions.md
 
 # Handsontable DataGrid TypeScript Type Definitions
@@ -2592,12 +2912,7 @@ v18 rewrote the core from JavaScript (with hand-maintained `.d.ts` files) to nat
 | `handsontable/common` subpath | exists (undocumented) | **removed** — import from `handsontable` instead |
 | Renderer/editor/validator params | loosely typed | strengthened to the real `CellProperties` |
 
-v18 also removed types: 4 of the 13 that `handsontable/common` exported (`SimpleCellCoords`,
-`NumericFormatOptions`, `NumbroFormatOptions`, `LabelOptions`), 109 types of the plugin entry points
-(`handsontable/plugins/<name>`, among them `Settings` and `DetailedSettings`), and 23 type paths of the
-`Handsontable` namespace (`Handsontable.CellCoords` as a type annotation no longer compiles). The
-replacements are in the migration guide, steps 1, 8 and 9:
-https://handsontable.com/docs/react-data-grid/migration-from-17.1-to-18.0/
+No public types were renamed or removed — v18's surface is a superset of v17's.
 
 ## Import idioms
 
@@ -2619,9 +2934,8 @@ types-only** (no runtime entry) — use it only with `import type`. In v18 it is
 import type { GridSettings, CellProperties } from 'handsontable/settings'; // import type only in v17
 ```
 
-Migrating v17 → v18: a `from 'handsontable/common'` import becomes `from 'handsontable'` for the types
-that remain (the subpath was removed). `ColumnDataGetterSetterFunction` comes from
-`handsontable/settings`, and the four removed types above have no import.
+Migrating v17 → v18: any `from 'handsontable/common'` import must become `from 'handsontable'`
+(same type names; the subpath was removed).
 
 ---
 
@@ -2972,269 +3286,6 @@ Or locally: `node_modules/handsontable/*.d.ts` in any project with Handsontable 
 
 ---
 
-## skills/handsontable/references/upgrade-workflow.md
-
-# Upgrade Workflow: Run the Codemod, Then Judge Its Report
-
-An upgrade has two layers. `@handsontable/codemod` is the deterministic one: it rewrites what is certain
-and reports everything else. You are the second one. The codemod reads one file at a time, has no type
-information, and never guesses, so its output is a starting point that you check against the whole
-project, finish, and correct where the project shows that a change is wrong.
-
-The per-version change lists for 17.0 to 19.0 are in `references/version-history.md`. For an older step,
-the guide at an entry's `guideUrl` is the source.
-
-## 1. Run it
-
-The package is not on npm yet, so run it from the `develop` branch of the Handsontable repository, in the
-project root. It needs network access, Node.js 20+, and a project on `handsontable` or `handsontable-pro`
-6.x or later.
-
-```bash
-CODEMOD='github:handsontable/handsontable#develop&path:/codemod'
-REPORT="${TMPDIR:-/tmp}/handsontable-migration.md"   # outside the repository
-npx -y pnpm@10 dlx "$CODEMOD" migrate --dry-run --json                 # preview, writes nothing
-npx -y pnpm@10 dlx "$CODEMOD" migrate --json --report "$REPORT"        # apply
-```
-
-**Before the first run, tell the user what it does.** `npx` fetches pnpm, and pnpm fetches the `codemod/`
-directory of `github.com/handsontable/handsontable` with its dependencies and runs it locally (npm cannot
-install the package from the repository). The tool itself makes no network request, starts no program but
-`git`, reads the project files as text without running them, and writes only the files it migrates and the
-report.
-
-**If it cannot be fetched or run** (offline, a blocked registry or GitHub, Node.js below 20), say so, and
-migrate by hand from `references/version-history.md` and the migration guide of each step. Never skip it silently, and do
-not present a hand migration as the codemod's result.
-
-1. **Start from a clean git tree.** The tool refuses to write when `git status` shows changes (untracked
-   files count), so the migration is one diff the user can review and revert. Commit first, and commit
-   the first run before a second one (`--aggressive`, `--only`). Use `--allow-dirty` only when the user
-   asks for it. Outside a git repository the tool only warns before it writes, so there is no diff to
-   review or revert: tell the user.
-2. **Dry run** (first command). Nothing is written. Tell the user the `counts` and the
-   `from` and `to` versions before you apply anything.
-3. **Apply** (second command). Keep the `--report` file outside the git repository, or the next run
-   finds a dirty tree; tell the user where it is. It is a Markdown checklist
-   of the same entries, and its last section, "Changes with no rule", lists the `notAutomated` changes.
-4. **Then:** install packages (the tool edits `package.json` and installs nothing), run the project's
-   formatter (the tool does not format, and a rewritten object can print on more lines), then the type
-   check and the tests. The JSON document goes to standard output and the tool's notes to standard
-   error. If one of them cannot run or does not exist here (no install, no network, no formatter, no test
-   script), say
-   which, and report the upgrade as not verified by it. Never write "it compiles" or "tests pass" for a
-   check you did not run.
-
-| Flag | Use |
-| --- | --- |
-| `--from <version>` | The version the project is on. Detected from `node_modules/handsontable`, then from `package.json`. Pass it when the tool asks, and on every re-run: the first run raised the range in `package.json`. |
-| `--to <version>` | Target version. Defaults to the newest released migration. |
-| `--only <ruleId>` | Run one rule; repeatable; a trailing `*` matches a prefix. The console and the report then leave out the changes with no rule; `--json` still lists them. |
-| `--list` | List the rules in the range and exit (`--list --json` for a document). |
-| `--aggressive` | Also rewrite settings objects found with medium confidence. Use it only after you have read the report of a normal run. |
-| `--no-todo` | Leave no `TODO(handsontable-codemod ...)` comments. The report is then the only record. |
-| `--include-draft` | Include a migration that is still a draft (the next major). Its rules can change before the release. |
-| `--allow-uncovered` | Run on a project older than 6.x. The report then starts with a note that says so. |
-
-Covered migrations: every step from 6.x to 19.0 (6.x to 7.0, 7.x to 8.0, and so on to 18.1 to 19.0),
-chained in one run. The version is detected from `handsontable` or `handsontable-pro`. A project older than
-6.x stops with exit code 2: no migration guide covers it, so it is upgraded to 6.x by hand first.
-
-Exit codes: `0` done (also when manual steps are left), `1` a file could not be read, parsed or written
-(the other files are migrated), `2` a usage error or a refusal. On `1` or `2`, read the `error` field.
-
-## 2. Read the JSON document
-
-| Field | Meaning |
-| --- | --- |
-| `counts` | `changed`, `manual`, `review`, `warning`, `notes`, `filesChanged`; `marked` counts the `manual` entries that have a marker in the code and `markedReview` the `review` ones. |
-| `entries[]` | One per finding: `ruleId`, `severity`, `file`, `line`, `lines` (every line, when one entry stands for several matches), `lineAfter` and `linesAfter` (the same spots in the file the run wrote), `message`, `guideUrl`, `marker`, and sometimes `example` (`{ before, after }`, `before` can be missing) or `suggestions` (`[{ line, code }]`). An entry with `scope: "run"` is a note for the whole run, not a spot: `file` is `null`, `files` lists where it applies, and `counts.notes` counts it, and `counts.review` does not, whatever its `severity`. Read it once, and list it in your summary as a note, not as a spot to review. |
-| `notAutomated[]` | Sections of the migration guides in the range that no rule covers: `version`, `guide` (the anchor), `heading` (or `title` when `heading` is `null`), `guideUrl`, `kind`, `reason`, and `partial` (`true` when a rule covers part of the section and this entry is the rest). |
-| `skipped[]` | Files the run did not analyze: `file` and `reason`. |
-| `changes[]` | Dry run only: `{ file, diff }` for each file. |
-| `notes`, `error` | Notes about the run; the refusal or error message, or `null`. |
-
-`line` and `lines` are lines of the file before the run, also in the console and the `--report` file. A
-real run adds marker lines and reprints code, so afterwards use `lineAfter`, and check that the code
-there is the spot. It is `null` for a note, for an entry with no line, and for a file the run changed too
-much to compare. It maps lines, not entries: entries on one line that the run split share the written
-line with the most words in common, and a deleted last property maps past its object. So it can point a
-few lines off (the next property, the line left behind). In those cases find the spot by its marker or by the code.
-
-## 3. Judge every entry
-
-**`changed`: audit it, do not trust it blindly.** Read the diff of each one and search the project for
-what the tool could not see: it does not follow a settings object across files, and it follows a name
-one hop inside a file. Keep the change, adjust it, or replace it, and record why. Cases to check:
-
-- `19.0.0/col-widths-null` turns `colWidths: null` into `colWidths: 50`. A `modifyColWidth` callback or a
-  `getColWidth()` read in another file got `null` in 18.1 and gets `50` now, so a `width === null`
-  branch there stops running. If the project has one for the same grid, the rewrite is wrong for it:
-  drop the `50` and test `width == null` in the callback (19.0 passes `undefined`). Where the tool
-  could not rewrite, the same rule is a `review` entry: set `50` to keep the 18.1 width, unless such a
-  callback or the project shows that the column should size itself.
-- A call on `this` in a hook or a menu function (`this.undo()`, `this.alter(...)`) is rewritten like the
-  same call on `hot` when the file shows that a grid gets the function, and only reported when it does not.
-  Not seen at all: a hook assigned later (`settings.afterChange = function () {...}`), a class method
-  passed as a hook (`this.onChange`), `rows.forEach(function () {...}, this)`, a menu exported on its own,
-  and `this` in a menu item's `checked` and in `isEmptyRow`, `isEmptyCol`, `getValue`, `valueGetter` and
-  `valueSetter`. Search the project for these shapes.
-- `18.0.0/correct-format-removed` deletes `correctFormat` (and a sibling rule deletes `datePickerConfig`)
-  because the built-in cell types ignore them. A custom validator, editor or renderer in another file
-  that reads the option is not seen. If one exists, restore the option or change that code with it.
-  To keep correcting what the user types, use `valueParser(value, cellProperties)` (17.0+, converts the
-  editor's value to the source value) or `valueSetter(value, row, column, cellMeta)` (16.1+, changes a
-  value before it is saved). Write one only when the project shows the correction it relied on;
-  otherwise tell the user what changed. A deletion prints the whole object again, so every line comment that trails
-  a property of it moves to the line above, also with `--no-todo`. Put an `eslint-disable-line` or other
-  same-line comment back on its line.
-- `numericFormat.culture` moved to `locale` can leave `numericFormat: {}`. In 18.x an empty object
-  formats with the `Intl.NumberFormat` defaults (digit grouping on, three decimals), where 17.1 showed
-  every decimal and no grouping. Add `useGrouping: false` and `maximumFractionDigits: 20` to keep the
-  17.1 output; the tool names them in a `manual` entry after the move (when the column has no `pattern`)
-  and does not write them. A column whose `locale` differs from its `culture` is left for you: keep the
-  locale that printed the digits in 17.1, which was the `culture`, unless the user says otherwise.
-- A rewrite can make code run that threw before (a message that says the call threw on 17.x, such as
-  `18.0.0/core-undo-methods`). The code after that call in the same function never ran: list what it
-  does as a thing for the user to test.
-- `19.0.0/loading-without-dialog` adds `registerPlugin(Dialog)` before a `registerPlugin(Loading)`
-  statement unless it is certain that the same file registers `Dialog` in time. It can add one where
-  `Dialog` is registered in another function, further down behind other code, or in another file. That is harmless (a plugin registered
-  twice is ignored), so keep it or remove the duplicate. Its `manual` entries are for registrations it
-  could not rewrite: search the project, and skip the step only when another file that loads before
-  this grid is created registers `Dialog`, calls `registerAllPlugins()` or `registerAllModules()`, or
-  imports the full `handsontable` package. When you cannot tell, do the step.
-- A type rename to a type of another shape is applied, with one note for the whole run that says what
-  changed in the shape. Check the code that builds or reads that type.
-- A default import can become unused after a rewrite; the tool keeps it in case it has side effects.
-  Remove the imports and constants that your own edits leave unused.
-
-**`manual`: the code stops working, throws, is removed or is deprecated. Change it.** `example` is
-taken from the migration guide: it shows the shape to aim for, never the user's code. `suggestions`
-are computed from the value at that spot (rules `18.0.0/numbro-pattern`, `18.0.0/moment-date-format`,
-`18.0.0/moment-time-format`, and the wrapper border width rules). They are never written to the file.
-Before you paste one, check the `locale` and currency it assumes against the app, and remember that
-18.0 date and time cells read ISO 8601 source data, so the data may need converting too, and app code
-that parses or formats those values in the old format with its own library is not changed: name it for
-the user. A comment
-line in a suggestion (`// Set locale: 'de-DE' on the column or the grid.`) is a step for you, not code
-to keep. In a number format, `roundingMode: 'halfCeil'` and `signDisplay: 'negative'` are there to
-print the digits Numbro printed (a negative tie rounds toward zero, and a value that rounds to zero
-shows no minus sign), and `useGrouping` is always set because locales differ on grouping a four-digit
-number. Keep the three unless the user wants the `Intl.NumberFormat` defaults. A spot
-without a suggestion still needs the manual step. Open `guideUrl` when the message is not enough, and
-before you write a replacement type that a message names: check that it fits the value in the code.
-
-**`review`: the behavior changed and the code may already be right.** Decide from the project (a
-comment, a test, how the value is used), then either change the code or leave it. Leaving it is a
-valid result. Say which one you chose and why.
-
-**`warning`: the tool left something undone.** Three kinds, each named in the `message`:
-
-- A file or block it did not analyze, also listed in `skipped[]` with the `reason`: for example Less,
-  Stylus, Sass and PostCSS files, Vue `<style>` blocks in those languages, Svelte, Astro and MDX files,
-  HTML pages with inline scripts that use Handsontable, files that are too large or not UTF-8, symbolic
-  links. Apply the rules there by hand.
-- A file it failed on and left unchanged (`parse-error`, `transform-error`, `read-error`, `write-error`;
-  the run exits with 1). Fix the cause and run again, or migrate that file by hand.
-- A `package.json` whose `handsontable` range is below `--from`: it was not raised, and the message
-  names the `--from` to run on that package.
-
-Templates (the `<template>` of a Vue file, Angular and HTML templates) are read but never rewritten:
-their findings are ordinary `manual` and `review` entries without a marker. A Vue `<script>` and a CSS or
-SCSS `<style>` block are rewritten and marked like any other file. Not seen at all: `angular.json` style entries and a `cells` function
-imported from another file.
-
-**A project several majors behind.** One run chains every step, so the report mixes versions: the
-`ruleId` prefix and the `notAutomated` `version` name the step, and `notAutomated` grows long (76 entries
-from 6.2 to 19.0 on a one-file project). Judge them all as below, and also:
-
-- **Handsontable Pro 6.** `7.0.0/package-rename` renames `handsontable-pro` and `@handsontable-pro/*` to
-  `handsontable` and `@handsontable/*` in imports, `require()` and stylesheet imports, and
-  `7.0.0/dependencies` does it in `package.json`. It does not read `angular.json`, `tsconfig.json` or a private registry configuration:
-  search them for `handsontable-pro`. From 7.0 every grid needs a license key: `7.0.0/license-key-missing`
-  is a `manual` entry for section 5.
-- **Old wrapper imports** are reported, never rewritten, because their successors have another API:
-  `@handsontable/react` (replaced by `@handsontable/react-wrapper` in 15.0), `@handsontable/angular`
-  (replaced by `@handsontable/angular-wrapper` for Angular 16+ in 16.0), and the Vue 2 wrapper
-  `@handsontable/vue` (deprecated in 16.1, removed in 17.0; `@handsontable/vue3` needs Vue 3, a decision for
-  the user). Port each component from its guide, not by renaming the import.
-- **One migration covers a whole line** (8.x, 15.x, 16.x), so a project already inside it skips that
-  step's rules. On 8.0 to 8.2, run `--from 7.4 --only "8.0.0/deep-import-paths" --dry-run`; with
-  `@handsontable/react` on 15.x, `--from 14.6 --only "15.0.0/react-*" --dry-run`; with
-  `@handsontable/angular` on 16.x, `--from 15.3 --only "16.0.0/angular-*" --dry-run`.
-- **Formulas.** From 9.0 the `formulas` plugin needs a HyperFormula engine: `formulas: true` is a
-  `manual` entry. A formula string in the code that HyperFormula writes another way is reported; one
-  stored in a server or a database is not seen, so tell the user to check those.
-
-## 4. Work through `notAutomated`
-
-These are changes of the guides that leave no pattern the codemod can find. It cannot tell whether they
-matter here. You can: mark each entry "applies" or "does not apply", using its `kind`:
-
-- `behavior`: search the project for what the `reason` names (a custom editor, a kept `tr` or `td`
-  reference, a React or Angular wrapper, date cells in formulas). One that names a condition and no
-  feature (every grid, the theme, the text in a column) applies as a thing for the user to test, not a
-  code change.
-- `default`: a default changed. It applies when the project uses the feature and does not set the option.
-- `compiler`: the type check reports it. When the type check did not run, search for it yourself.
-- `deprecation`: it still works in this version. Tell the user; change it when the step is small.
-- `not-breaking`: a bug fix or a new option. No search.
-
-`partial: true` means a rule reported part of the section and this entry is the rest, so it can apply
-even when the rule found nothing. In 19.0: `19.0.0/undo-false` reports only `undo: false`, while undo
-works differently for every grid with the plugin on; `19.0.0/browserslist-targets` reads only a
-Browserslist configuration, while the minimum browsers rose for every project. And
-`19.0.0/cell-change-listener` reports an `afterChange` or `beforeChangeRender` listener whose own
-parameters name `CellChange` (an `addHook()` listener annotated so still compiles in 19.0, and its row can
-be `null`). A listener typed through another name, typed in another file, written in plain JavaScript or
-bound in a template is not reported: search for those yourself, and import the type with
-`import type { AppliedCellChange } from 'handsontable';`.
-
-For the ones that apply, read the guide section at `guideUrl` (when you cannot open it, use
-`references/version-history.md`) and make the change or tell the user what to test. Do not paste the whole list
-to the user.
-
-## 5. Leave these decisions to the user
-
-The codemod never does them, and neither do you without asking:
-
-- **License key.** It never inserts or changes one. Do not invent a key, and do not leave the removed
-  `non-commercial-and-evaluation` key in the code you hand back: 19.0 blocks the grid with it. Put the
-  placeholder line `// licenseKey: 'your-license-key'` there, say that the grid stays blocked until the
-  user sets a key, and explain the options in `references/licensing.md`. Among JSX props the
-  placeholder is `/* licenseKey="your-license-key" */`; `{/* ... */}` is a syntax error there. Leave
-  any other value as it is and name it in your summary. Keep the marker of this entry as the tool wrote it.
-- **Sanitizer.** It reports grids that pass HTML to a surface that 18.0 stopped sanitizing. The user
-  picks the sanitizer.
-- **Browser targets.** It reports Browserslist queries below the 19.0 minimums and never edits them.
-- **`peerDependencies`, `overrides`, `resolutions`, pnpm catalog entries, CDN URLs.** Reported, not
-  edited. When a `manual` entry asks for a new package, add it in the range style the project uses and
-  say so.
-
-## 6. Clear the markers
-
-`git grep -n "TODO(handsontable-codemod"` lists what is left. Delete a marker when its step is done or
-its review is decided. A rule that deletes an option (`18.0.0/correct-format-removed`,
-`18.0.0/date-picker-config-removed`) leaves a marker too: its `changed` entry has `marker: true`, and
-neither `counts.marked` nor `counts.markedReview` counts it. So the code can hold more markers than the
-two counts add up to. A marker for a spot to review reads like one for
-a manual step: the report says which it is. No marker exists for a step in an HTML page, a template or
-`package.json`, for notes on the whole run, or for the rules `7.0.0/license-key-missing`, `18.1.0/license-key-missing`,
-`18.1.0/synthetic-header-mousedown` and `18.1.0/column-move-hooks`. Those are in the report only, so
-work from the `entries` list, not from the markers alone.
-
-## 7. Report to the user
-
-Close with a short summary in this order: what the codemod rewrote and you kept; rewrites you changed
-or replaced, each with its reason; manual steps you completed; spots to review and your decision for
-each; `notAutomated` changes that apply; what waits for the user's decision (section 5) or for a test
-in the browser. Do not call the upgrade done while a `manual` entry is open, with one exception: an entry
-that waits for the user's decision (section 5) is reported as pending, and the upgrade as complete except
-for it. Keep the marker of a pending entry in the code.
-
----
-
 ## skills/handsontable/references/version-history.md
 
 # Version History (v17.0 – v19.0)
@@ -3244,8 +3295,8 @@ first. The lists are a selection: for anything not on
 them, read the migration guide where one is linked. Docs for one version live under
 `/docs/<version>/react-data-grid/` (for example `/docs/17.0/react-data-grid/`).
 
-To change a project's code, run the codemod as `SKILL.md` describes ("Upgrading a Project Between
-Versions") and treat its report as `references/upgrade-workflow.md` says.
+For code changes, also run the codemods described under Helper Scripts in `SKILL.md`:
+`migrate-v18.mjs` for an upgrade to 18.x, then `migrate-v19.mjs` for 18.1 to 19.0.
 
 ## v19.0 Breaking Changes (November 2026)
 
