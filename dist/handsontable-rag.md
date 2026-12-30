@@ -255,7 +255,7 @@ Set via the `columns` array or `cells` function. Built-in types:
 
 - `text` (default), `numeric`, `date`, `time`, `checkbox`, `select`, `dropdown`,
   `autocomplete`, `password`, `handsontable` (nested grid), `multiselect` (v17+),
-  `intl-date` (v18+), `intl-time` (v18+), `intl-datetime` (v18.1+)
+  `intl-date` (v17+), `intl-time` (v17+), `intl-datetime` (v18.1+)
 
 > **v18+ dates and times:** `date` and `time` were reimplemented natively (moment.js and Pikaday
 > removed) and are interchangeable with `intl-date` / `intl-time`. All four take `Intl.DateTimeFormat`
@@ -282,7 +282,8 @@ columns={[
   },
   { data: 'active', type: 'checkbox' },
   { data: 'category', type: 'dropdown', source: ['A', 'B', 'C'] },
-  // v18+ intl-date: ISO 8601 in source data, Intl.DateTimeFormat options for display.
+  // v17+ intl-date: ISO 8601 in source data, Intl.DateTimeFormat options for display.
+  // (TypeScript accepts the object dateFormat since v17.1.)
   {
     data: 'startDate',
     type: 'intl-date',
@@ -1640,8 +1641,8 @@ to point users to the right page. Links default to the React docs; replace `reac
 ## Cell Types
 - Cell type overview: https://handsontable.com/docs/react-data-grid/cell-type/
 - Numeric: https://handsontable.com/docs/react-data-grid/numeric-cell-type/
-- Date (documents both `date` and its v18+ equivalent `intl-date` — same implementation since v18): https://handsontable.com/docs/react-data-grid/date-cell-type/
-- Time (documents both `time` and its v18+ equivalent `intl-time` — same implementation since v18): https://handsontable.com/docs/react-data-grid/time-cell-type/
+- Date (documents both `date` and `intl-date`, which is available since v17.0 — same implementation since v18): https://handsontable.com/docs/react-data-grid/date-cell-type/
+- Time (documents both `time` and `intl-time`, which is available since v17.0 — same implementation since v18): https://handsontable.com/docs/react-data-grid/time-cell-type/
 - Datetime (`intl-datetime`, v18.1+): https://handsontable.com/docs/react-data-grid/datetime-cell-type/
 - Checkbox: https://handsontable.com/docs/react-data-grid/checkbox-cell-type/
 - Select: https://handsontable.com/docs/react-data-grid/select-cell-type/
@@ -2703,7 +2704,7 @@ These port without an error message, or fail only at run time.
 | --- | --- | --- |
 | Editing | Off unless the column sets `editable` | **On** unless `readOnly` is set. Set `readOnly: true` on the grid and `readOnly: false` on the editable columns |
 | Cell data type | Inferred from the data: numbers stay numbers, and booleans get a checkbox | **Text** unless the column sets `type`. Without `type: 'numeric'`, an edit saves `100` as the string `'100'` |
-| Invalid values | The number editor accepts only numbers | A `numeric` or `date` column marks an invalid value but **still saves it**. Set `allowInvalid: false` to reject it. **Convert dates first:** with `allowInvalid: false`, a date or time column replaces every non-empty value in another format with `null` in your data (`date` and `time` since v18.0, the `intl-*` types in every version). This happens on load and on `updateData()`, also when the column is read-only |
+| Invalid values | The number editor accepts only numbers | A `numeric` or `date` column marks an invalid value but **still saves it**. Set `allowInvalid: false` to reject it. **Convert dates first:** with `allowInvalid: false`, a date or time column replaces every non-empty value in another format with `null` in your data. This happens on load and on `updateData()`, also when the column is read-only. It affects `date` and `time` since v18.0, and the `intl-*` types in every version that has them. Since v19.0 this applies to rows stored as arrays and as objects. Before v19.0, an array row loses the value, but if `columns[].data` reorders the row, the `null` can overwrite a different cell instead; an object row keeps the value, but gets an extra key, the column index, set to `null` |
 | Sorting, column resize, column move | On | Off. Set `multiColumnSorting` (or `columnSorting` for one column at a time), `manualColumnResize`, `manualColumnMove` |
 | Paste past the last row | Drops the extra rows | **Adds rows**, and they have no row id. Set `allowInsertRow: false` on the grid. If you set `fillHandle`, also set its `autoInsertRow: false`, because dragging the handle ignores `allowInsertRow` |
 | `valueGetter` | `(params)`: reads any field from `params.data` | `(value, visualRow, visualColumn, cellMeta)`: gets the value of this cell only (since v16.1) |
@@ -3098,7 +3099,7 @@ export interface GridSettings {
     className?: string | string[];
     locale?: string;
     numericFormat?: object;              // Intl.NumberFormat options in v18
-    dateFormat?: Intl.DateTimeFormatOptions;  // v18; string pattern in v17
+    dateFormat?: Intl.DateTimeFormatOptions;  // v18; v17.1 also takes a string; v17.0 types only a string
     checkedTemplate?: unknown;
     uncheckedTemplate?: unknown;
     selectOptions?: string[] | number[] | object[] | Record<string, string> |
@@ -3461,7 +3462,7 @@ real-browser tests, click the label element — the center of the header cell no
 
 - **TypeScript core.** Handsontable DataGrid's core is now written in TypeScript. Public types re-export from `handsontable` directly; the `handsontable/common` subpath was **removed**. TypeScript 5.1+ is required for consumers.
 - **HyperFormula unbundled.** `handsontable@18.0.0` ships with `dependencies: {}` — install `hyperformula` separately and pass it to the Formulas plugin.
-- **Date/time cell types reimplemented natively.** moment.js and Pikaday were removed, but the `date` and `time` type names remain and are interchangeable with the new `intl-date` / `intl-time` names (same implementation). Formats are `Intl.DateTimeFormat`-shaped option objects, source data must be ISO 8601, and the editor is a native date/time input. String `dateFormat`/`timeFormat` and `datePickerConfig` are ignored with a console warning; `correctFormat` is removed. Use `valueParser` / `valueSetter` for date/time value correction; `datePickerConfig` has no replacement.
+- **Date/time cell types reimplemented natively.** moment.js and Pikaday were removed, but the `date` and `time` type names remain. Since v18.0 they share one implementation with `intl-date` / `intl-time` (which exist since v17.0), so the names are interchangeable. Formats are `Intl.DateTimeFormat`-shaped option objects, source data must be ISO 8601, and the editor is a native date/time input. String `dateFormat`/`timeFormat` and `datePickerConfig` are ignored with a console warning; `correctFormat` is removed. Use `valueParser` / `valueSetter` for date/time value correction; `datePickerConfig` has no replacement.
 - **Legacy numeric formatting removed.** `numericFormat.pattern` and `numericFormat.culture` (numbro syntax) are gone. Use `Intl.NumberFormat` options + `locale`.
 - **DOMPurify dropped.** HTML in headers, menus, dialogs, and select editors is no longer auto-sanitized. Pass a `sanitizer: (html) => …` function if you render untrusted HTML.
 - **`saveManualColumnWidths()` / `loadManualColumnWidths()` / `saveManualRowHeights()` / `loadManualRowHeights()` are deprecated no-ops.** These ManualColumnResize / ManualRowResize methods lost their storage when the PersistentState plugin was removed in v17.0; in v18.0 they only log a deprecation warning (`load…` returns `[]`). Note: the v18.0 changelog also re-lists the PersistentState plugin and core `hot.undo()` / `hot.redo()` removals, but both actually shipped in v17.0 (see v17.0 Breaking Changes below).

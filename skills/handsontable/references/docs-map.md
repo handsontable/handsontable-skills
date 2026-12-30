@@ -79,8 +79,8 @@ to point users to the right page. Links default to the React docs; replace `reac
 ## Cell Types
 - Cell type overview: https://handsontable.com/docs/react-data-grid/cell-type/
 - Numeric: https://handsontable.com/docs/react-data-grid/numeric-cell-type/
-- Date (documents both `date` and its v18+ equivalent `intl-date` — same implementation since v18): https://handsontable.com/docs/react-data-grid/date-cell-type/
-- Time (documents both `time` and its v18+ equivalent `intl-time` — same implementation since v18): https://handsontable.com/docs/react-data-grid/time-cell-type/
+- Date (documents both `date` and `intl-date`, which is available since v17.0 — same implementation since v18): https://handsontable.com/docs/react-data-grid/date-cell-type/
+- Time (documents both `time` and `intl-time`, which is available since v17.0 — same implementation since v18): https://handsontable.com/docs/react-data-grid/time-cell-type/
 - Datetime (`intl-datetime`, v18.1+): https://handsontable.com/docs/react-data-grid/datetime-cell-type/
 - Checkbox: https://handsontable.com/docs/react-data-grid/checkbox-cell-type/
 - Select: https://handsontable.com/docs/react-data-grid/select-cell-type/

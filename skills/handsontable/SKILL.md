@@ -247,7 +247,7 @@ Set via the `columns` array or `cells` function. Built-in types:
 
 - `text` (default), `numeric`, `date`, `time`, `checkbox`, `select`, `dropdown`,
   `autocomplete`, `password`, `handsontable` (nested grid), `multiselect` (v17+),
-  `intl-date` (v18+), `intl-time` (v18+), `intl-datetime` (v18.1+)
+  `intl-date` (v17+), `intl-time` (v17+), `intl-datetime` (v18.1+)
 
 > **v18+ dates and times:** `date` and `time` were reimplemented natively (moment.js and Pikaday
 > removed) and are interchangeable with `intl-date` / `intl-time`. All four take `Intl.DateTimeFormat`
@@ -274,7 +274,8 @@ columns={[
   },
   { data: 'active', type: 'checkbox' },
   { data: 'category', type: 'dropdown', source: ['A', 'B', 'C'] },
-  // v18+ intl-date: ISO 8601 in source data, Intl.DateTimeFormat options for display.
+  // v17+ intl-date: ISO 8601 in source data, Intl.DateTimeFormat options for display.
+  // (TypeScript accepts the object dateFormat since v17.1.)
   {
     data: 'startDate',
     type: 'intl-date',

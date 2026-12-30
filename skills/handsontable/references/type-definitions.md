@@ -177,7 +177,7 @@ export interface GridSettings {
     className?: string | string[];
     locale?: string;
     numericFormat?: object;              // Intl.NumberFormat options in v18
-    dateFormat?: Intl.DateTimeFormatOptions;  // v18; string pattern in v17
+    dateFormat?: Intl.DateTimeFormatOptions;  // v18; v17.1 also takes a string; v17.0 types only a string
     checkedTemplate?: unknown;
     uncheckedTemplate?: unknown;
     selectOptions?: string[] | number[] | object[] | Record<string, string> |
