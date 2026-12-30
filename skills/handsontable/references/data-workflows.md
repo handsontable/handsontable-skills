@@ -97,8 +97,9 @@ Both take the new dataset as their only argument — `hot.loadData(newDataset)` 
 - Refresh pattern: `loadData()` for the first fetch, `updateData()` for every later refresh so
   the user's sort/selection survives. On a failed refresh, call neither — existing data is valid.
 - v17.1+ adds the `dataProvider` option (`rowId`, `fetchRows`, `onRowsCreate`, `onRowsUpdate`,
-  `onRowsRemove`) for backend-driven pagination/sorting/CRUD; `multiColumnSorting` is
-  incompatible with it — use `columnSorting` only.
+  `onRowsRemove`) for backend-driven pagination/sorting/CRUD. It stays off while
+  `multiColumnSorting`, `manualColumnMove`, `manualRowMove` or `trimRows` is on — for sorting, use
+  `columnSorting` only.
 
 Docs: https://handsontable.com/docs/react-data-grid/binding-to-data/ · https://handsontable.com/docs/react-data-grid/recipes/data-management/load-data-rest-api/
 
@@ -163,6 +164,8 @@ The plugin fires three hooks you can wire up as `<HotTable>` props for loading i
 ### Companion options
 
 The plugin is built to pair with `pagination` (paginates server-side), `columnSorting` (single-column server-side sort), and `emptyDataState` (loading + empty state UI). Enable all three when you use DataProvider.
+
+Leave `multiColumnSorting`, `manualColumnMove`, `manualRowMove` and `trimRows` off. While any of them is on, DataProvider stays disabled and logs a console warning. `pagination` stays off in the same way while `fixedRowsTop`, `fixedRowsBottom`, `nestedRows` or `mergeCells` is on.
 
 ### Authoritative references
 

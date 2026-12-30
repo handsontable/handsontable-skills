@@ -220,7 +220,7 @@ export interface GridSettings {
     search?: boolean | object;
     copyPaste?: boolean | object;
     undo?: boolean;
-    pagination?: boolean | object;       // v17+
+    pagination?: boolean | object;       // v16.1+
     dataProvider?: DataProviderConfig;   // v17.1+
     formulas?: boolean | {
         engine: unknown;                 // HyperFormula class or instance
