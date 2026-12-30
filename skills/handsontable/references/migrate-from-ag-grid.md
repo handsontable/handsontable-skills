@@ -20,8 +20,12 @@ get it as Markdown).
 5. **Set a `type`** on every column that holds numbers, dates or booleans. Handsontable does not infer it from
    the data. A `date` column needs `YYYY-MM-DD` strings (v18.0+). For a date with a time, use
    `type: 'intl-datetime'` (v18.1+) with `YYYY-MM-DDTHH:mm:ss` strings, without `Z` or an offset. Convert `Date`
-   objects and other formats before every load and update. Build the string from the local date parts, because
-   `toISOString()` can shift the day.
+   objects and other formats before every load and update. Take the date parts the way the `Date` was made, or
+   the day can shift:
+   - Midnight UTC, such as `new Date('2026-01-05')`: use the UTC parts (`getUTCFullYear()`, `getUTCMonth()`,
+     `getUTCDate()`), or the date part of the original ISO string.
+   - Local time, such as `new Date(2026, 0, 5)`: use the local parts (`getFullYear()`, `getMonth()`,
+     `getDate()`), not `toISOString()`.
 6. **Check the settings** with `scripts/validate-settings.mjs`, then test in the running app: which cells
    can be edited, sorting, filtering, paste, and what is saved after an edit.
 7. **Remove the `ag-grid-*` packages**, their CSS and module registration once no import is left.
