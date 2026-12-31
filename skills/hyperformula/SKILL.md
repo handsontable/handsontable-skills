@@ -2,7 +2,7 @@
 name: hyperformula
 description: >
   Use this skill when the user works with HyperFormula (HF) — a headless,
-  open-source TypeScript spreadsheet calculation engine. Use it when the user:
+  TypeScript spreadsheet calculation engine. Use it when the user:
   mentions HyperFormula or HF; wants to integrate Excel-like formulas into a
   JS/TS app; evaluate formulas programmatically in a browser or Node.js;
   simulate spreadsheet or Excel calculation behavior server-side; run
@@ -17,7 +17,7 @@ description: >
 
 # HyperFormula
 
-HyperFormula is a **headless, open-source TypeScript spreadsheet calculation engine** for embedding spreadsheet logic in any JavaScript/TypeScript application (browser or Node.js). ~420 built-in functions, dependency graph, undo/redo, i18n (18 languages). Dual-licensed: GPLv3 or commercial.
+HyperFormula is a **headless TypeScript spreadsheet calculation engine** for embedding spreadsheet logic in any JavaScript/TypeScript application (browser or Node.js). ~420 built-in functions, dependency graph, undo/redo, i18n (18 languages). Proprietary license since 4.0.0 (versions 3.x and earlier remain available under GPLv3).
 
 - Docs: https://hyperformula.handsontable.com/
 - npm: https://www.npmjs.com/package/hyperformula
@@ -58,7 +58,7 @@ All links resolve to `hyperformula.handsontable.com` unless noted.
 - Quality (test coverage, CI): https://hyperformula.handsontable.com/docs/guide/quality.html
 - Supported browsers: https://hyperformula.handsontable.com/docs/guide/supported-browsers.html
 - Dependencies: https://hyperformula.handsontable.com/docs/guide/dependencies.html
-- Licensing (GPLv3 vs commercial): https://hyperformula.handsontable.com/docs/guide/licensing.html
+- Licensing: https://handsontable.com/docs/hyperformula/guide/licensing.html
 - Support / contact: https://hyperformula.handsontable.com/docs/guide/contact.html
 
 ### Getting Started
@@ -119,6 +119,7 @@ All links resolve to `hyperformula.handsontable.com` unless noted.
 - 0.6 → 1.0 migration: https://hyperformula.handsontable.com/docs/guide/migration-from-0.6-to-1.0.html
 - 1.x → 2.0 migration: https://hyperformula.handsontable.com/docs/guide/migration-from-1.x-to-2.0.html
 - 2.x → 3.0 migration: https://hyperformula.handsontable.com/docs/guide/migration-from-2.x-to-3.0.html
+- 3.x → 4.0 migration: https://handsontable.com/docs/hyperformula/guide/migration-from-3.x-to-4.0.html
 
 ### API Reference
 - API overview: https://hyperformula.handsontable.com/docs/api/
@@ -140,5 +141,5 @@ All links resolve to `hyperformula.handsontable.com` unless noted.
 
 ---
 
-> **Last updated: 2026-10-09 · Aligned with HyperFormula 3.5.0.**
+> **Last updated: 2026-12-02 · Aligned with HyperFormula 4.0.0.**
 > If the user is on a newer release, confirm API shape against the latest docs (see the **Release notes** link above) before relying on this file.

@@ -77,7 +77,7 @@ Docs: https://handsontable.com/docs/react-data-grid/context-menu/ · recipe: htt
 
 ## Programmatic Filters API
 
-Enable with `filters: true`; pair with `dropdownMenu: true` for the built-in per-column UI, or `dropdownMenu: false` to keep filtering API-only (external panel). Also: `filters: { searchMode: 'apply' }` makes the filter-by-value search input apply the filter on Enter/OK.
+Enable with `filters: true`; pair with `dropdownMenu: true` for the built-in per-column UI, or `dropdownMenu: false` to keep filtering API-only (external panel). `dropdownMenu: true` also adds a **Read only** command that can make read-only cells editable; to show the filters only, list the filter items (`references/migrate-from-ag-grid.md`). Also: `filters: { searchMode: 'apply' }` makes the filter-by-value search input apply the filter on Enter/OK.
 
 ```jsx
 const filtersPlugin = hotTableRef.current.hotInstance.getPlugin('filters');

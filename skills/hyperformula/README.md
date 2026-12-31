@@ -1,6 +1,6 @@
 # @handsontable/hyperformula-skill
 
-An agent skill for [**HyperFormula**](https://hyperformula.handsontable.com) — the headless, open-source TypeScript spreadsheet calculation engine. It gives any AI coding agent deep, task-oriented knowledge of HyperFormula so the agent can help you integrate, configure, and debug the engine faster.
+An agent skill for [**HyperFormula**](https://hyperformula.handsontable.com) — the headless TypeScript spreadsheet calculation engine. It gives any AI coding agent deep, task-oriented knowledge of HyperFormula so the agent can help you integrate, configure, and debug the engine faster.
 
 This package is the npm distribution of the `hyperformula` skill maintained in [`handsontable/handsontable-skills`](https://github.com/handsontable/handsontable-skills). The package version tracks the HyperFormula product version the skill targets (e.g. `3.4.0` targets HyperFormula 3.4.0).
 
@@ -82,4 +82,4 @@ The same skill source is also shipped as a drag-and-drop `.zip` (Cowork / Claude
 
 ## License
 
-MIT — see the [repository](https://github.com/handsontable/handsontable-skills/blob/main/LICENSE.txt). HyperFormula itself is separately licensed (GPLv3 or commercial); see the [licensing guide](https://hyperformula.handsontable.com/docs/guide/licensing.html).
+MIT — see the [repository](https://github.com/handsontable/handsontable-skills/blob/main/LICENSE.txt). HyperFormula itself is separately licensed (proprietary since 4.0.0; versions 3.x and earlier remain available under GPLv3); see the [licensing guide](https://handsontable.com/docs/hyperformula/guide/licensing.html).

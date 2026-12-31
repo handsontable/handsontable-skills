@@ -17,9 +17,18 @@ get it as Markdown).
    without a valid one. Ask the user for theirs (`references/licensing.md`).
 4. **Port the options** with the mapping tables, then **the callbacks** with "Same name, different behavior".
    Do not paste an AG Grid callback into Handsontable unchanged.
-5. **Check the settings** with `scripts/validate-settings.mjs`, then test in the running app: which cells
+5. **Set a `type`** on every column that holds numbers, dates or booleans. Handsontable does not infer it from
+   the data. A `date` column needs `YYYY-MM-DD` strings (v18.0+). For a date with a time, use
+   `type: 'intl-datetime'` (v18.1+) with `YYYY-MM-DDTHH:mm:ss` strings, without `Z` or an offset. Convert `Date`
+   objects and other formats before every load and update. Take the date parts the way the `Date` was made, or
+   the day can shift:
+   - Midnight UTC, such as `new Date('2026-01-05')`: use the UTC parts (`getUTCFullYear()`, `getUTCMonth()`,
+     `getUTCDate()`), or the date part of the original ISO string.
+   - Local time, such as `new Date(2026, 0, 5)`: use the local parts (`getFullYear()`, `getMonth()`,
+     `getDate()`), not `toISOString()`.
+6. **Check the settings** with `scripts/validate-settings.mjs`, then test in the running app: which cells
    can be edited, sorting, filtering, paste, and what is saved after an edit.
-6. **Remove the `ag-grid-*` packages**, their CSS and module registration once no import is left.
+7. **Remove the `ag-grid-*` packages**, their CSS and module registration once no import is left.
 
 ## Before and after (React)
 
@@ -95,6 +104,7 @@ export const Products = ({ products, onSave }) => {
       manualColumnMove={true} // on by default in AG Grid
       fixedColumnsStart={1}
       allowInsertRow={false} // otherwise a paste past the last row adds rows without a SKU
+      allowInvalid={false} // rejects text in a number column
       height={400}
       afterChange={(changes, source) => {
         if (!changes || source === 'loadData' || source === 'updateData') {
@@ -123,6 +133,8 @@ These port without an error message, or fail only at run time.
 | | AG Grid | Handsontable |
 | --- | --- | --- |
 | Editing | Off unless the column sets `editable` | **On** unless `readOnly` is set. Set `readOnly: true` on the grid and `readOnly: false` on the editable columns |
+| Cell data type | Inferred from the data: numbers stay numbers, and booleans get a checkbox | **Text** unless the column sets `type`. Without `type: 'numeric'`, an edit saves `100` as the string `'100'` |
+| Invalid values | The number editor accepts only numbers | A `numeric` or `date` column marks an invalid value but **still saves it**. Set `allowInvalid: false` to reject it. **Convert dates first:** with `allowInvalid: false`, a date or time column replaces every non-empty value in another format with `null` in your data (`date` and `time` since v18.0, the `intl-*` types in every version). This happens on load and on `updateData()`, also when the column is read-only |
 | Sorting, column resize, column move | On | Off. Set `multiColumnSorting` (or `columnSorting` for one column at a time), `manualColumnResize`, `manualColumnMove` |
 | Paste past the last row | Drops the extra rows | **Adds rows**, and they have no row id. Set `allowInsertRow: false` on the grid. If you set `fillHandle`, also set its `autoInsertRow: false`, because dragging the handle ignores `allowInsertRow` |
 | `valueGetter` | `(params)`: reads any field from `params.data` | `(value, visualRow, visualColumn, cellMeta)`: gets the value of this cell only (since v16.1) |
@@ -193,11 +205,11 @@ function, not a string.
 | `api.applyTransaction({ add, update, remove })` | No single call: `hot.alter()`, `hot.setDataAtRowIdProp(id, prop, value)` (v19.0), or `hot.updateData(rows)` | Wrap several calls in `hot.batch()` |
 | `api.setGridOption('rowData', rows)` | `hot.updateData(rows)` keeps the view state, `hot.loadData(rows)` resets it | The wrappers call `updateData()` when `data` changes |
 | `rowSelection: { mode: 'multiRow' }` | `rowSelection: true` or `{ mode: 'multiRow' }` | Since v19.0. `getPlugin('rowSelection').getSelectedRowsData()` replaces `api.getSelectedRows()` |
-| `pagination`, `paginationPageSize` | `pagination: { pageSize: 100 }` | Since v16.1 |
+| `pagination`, `paginationPageSize` | `pagination: { pageSize: 100 }` | Since v16.1. Stays off, with a console warning, while `fixedRowsTop`, `fixedRowsBottom`, `nestedRows` or `mergeCells` is on |
 | `pinnedTopRowData`, `pinnedBottomRowData` | `fixedRowsTop`, `fixedRowsBottom` | Not the same: these freeze the first or last rows of `data`. They keep their place on sort (since v18.0). A filter can remove them unless you set `filters: { filterFixedRows: false }` (since v19.0) |
 | `rowDrag`, `rowDragManaged` | `manualRowMove: true` and `rowHeaders: true` | The user drags the row header |
 | `quickFilterText` | No direct option | The `search` plugin only highlights matches. To hide the other rows, filter the data yourself |
-| `serverSideDatasource`, `rowModelType: 'serverSide'` | `dataProvider` | Since v17.1. Loads pages, not blocks on scroll. `references/data-workflows.md` |
+| `rowModelType: 'infinite'` with `datasource`, or `rowModelType: 'serverSide'` with `serverSideDatasource` | `dataProvider` | Since v17.1. Loads pages, not blocks on scroll. Stays off, with a console warning, while `multiColumnSorting`, `manualColumnMove`, `manualRowMove` or `trimRows` is on, so remove the first two from the sample above and use `columnSorting`. `references/data-workflows.md` |
 
 ### Columns
 
@@ -207,6 +219,7 @@ function, not a string.
 | `defaultColDef` | The same option at the grid level | Column options override grid options |
 | `field` | `data` | Dot notation works in both |
 | `headerName` | `title` | |
+| `cellDataType` | `type` | Never inferred. Set it on each column. The names differ: `'number'` is `'numeric'`, `'boolean'` is `'checkbox'`, `'dateString'` is `'date'`. An unknown name throws an error |
 | `width` | `width` in the column, or grid-level `colWidths` | |
 | `flex` | `stretchH: 'all'` | Fills the width, but has no per-column proportions |
 | `hide: true` | `hiddenColumns: { columns: [2] }` | Grid level, by column index |
@@ -215,7 +228,29 @@ function, not a string.
 | Multi-column sort (Shift+click, on by default) | `multiColumnSorting: true` instead of `columnSorting` | Ctrl/Cmd+click. Only one of the two can be on |
 | `sortable: false` | `multiColumnSorting: { headerAction: false }` in the column | The column key must match the plugin that is on: with `columnSorting`, use `columnSorting: { ... }`. The other key is ignored without an error |
 | `comparator` | `multiColumnSorting: { compareFunctionFactory }` in the column | Same key rule. Must handle `sortOrder` itself, see above |
-| `filter: true` | `filters: true` and `dropdownMenu: true` | Both on the grid. The filter UI is in the column menu |
+| `filter: true` | `filters: true` and `dropdownMenu` with the filter items | Both on the grid. The filter UI is in the column menu. `dropdownMenu: true` also lets users make read-only cells editable, see below |
+
+#### Show only the filters in the column menu
+
+The default column menu (`dropdownMenu: true`) and the default context menu (`contextMenu: true`) have a
+**Read only** command. It makes a read-only cell editable. To keep the editing commands out of the column
+menu, list the filter items:
+
+```js
+const settings = {
+  filters: true,
+  dropdownMenu: [
+    'filter_by_condition',
+    'filter_operators',
+    'filter_by_condition2',
+    'filter_by_value',
+    'filter_action_bar',
+  ],
+};
+```
+
+For the context menu, list the items you want in `contextMenu` and leave out `make_read_only`. If users
+must not add or delete rows, leave out `row_above`, `row_below` and `remove_row` too.
 
 ### Editing and display
 
@@ -225,7 +260,7 @@ function, not a string.
 | `cellEditor` | `type` (`'numeric'`, `'date'`, `'checkbox'`, `'dropdown'`, ...) or `editor` | A `type` sets the editor, renderer and validator together. `references/custom-cells.md` |
 | `cellRenderer` | `renderer` | See below |
 | `cellClass`, `cellClassRules` | `className`, or `cells` that returns `{ className }` | |
-| `valueFormatter` for money or dates | `numericFormat`, `dateFormat` | `Intl` options: `numericFormat` since v17.0, `dateFormat` on the `date` type since v18.0 |
+| `valueFormatter` for money or dates | `numericFormat`, `dateFormat` | `Intl` options: `numericFormat` since v17.0, `dateFormat` on the `date` type since v18.0. Set `type: 'numeric'` or `type: 'date'` too. Dates must be strings in the format of step 5, not `Date` objects |
 | `theme` | `themeName`, or `theme` (since v17.0) | The CSS variables differ; restyle instead of porting CSS |
 
 **React cell components:** pass the component to the `renderer` prop of `HotColumn` or `HotTable`. In a
@@ -299,8 +334,9 @@ const settings = {
 ```
 
 `nestedRows` does not support sorting: leave `columnSorting` and `multiColumnSorting` off on this grid and
-sort the rows before you build the groups. Filtering works. The user cannot regroup by dragging a column, and
-the subtotal is written into the parent row's data, so leave parent rows out when you save.
+sort the rows before you build the groups. `pagination` stays off while `nestedRows` is on. Filtering works. The
+user cannot regroup by dragging a column, and the subtotal is written into the parent row's data, so leave parent
+rows out when you save.
 
 ## Enterprise features in AG Grid that Handsontable includes
 
