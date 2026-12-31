@@ -1,0 +1,7 @@
+{
+  "name": "codemod-contract-pro6",
+  "private": true,
+  "dependencies": {
+    "handsontable-pro": "^6.2.2"
+  }
+}

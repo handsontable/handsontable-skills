@@ -5,8 +5,8 @@ first. The lists are a selection: for anything not on
 them, read the migration guide where one is linked. Docs for one version live under
 `/docs/<version>/react-data-grid/` (for example `/docs/17.0/react-data-grid/`).
 
-For code changes, also run the codemods described under Helper Scripts in `SKILL.md`:
-`migrate-v18.mjs` for an upgrade to 18.x, then `migrate-v19.mjs` for 18.1 to 19.0.
+To change a project's code, run the codemod as `SKILL.md` describes ("Upgrading a Project Between
+Versions") and treat its report as `references/upgrade-workflow.md` says.
 
 ## v19.0 Breaking Changes (November 2026)
 
