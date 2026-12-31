@@ -3427,6 +3427,15 @@ one hop inside a file. Keep the change, adjust it, or replace it, and record why
   changed in the shape. Check the code that builds or reads that type.
 - A default import can become unused after a rewrite; the tool keeps it in case it has side effects.
   Remove the imports and constants that your own edits leave unused.
+- A grid that another file creates and this file imports (`import { hot } from './grid'`) is not
+  followed, so a rule that must know a call is on a grid can stay silent there. Its guide section is
+  then missing from `notAutomated` too, because a rule covers it. Check the grid calls of such files
+  against the guides of the steps in the range; `--list` names the rules (`8.0.0/move-methods`).
+- `16.1.0/dependencies` raises an old wrapper (`@handsontable/react`, `@handsontable/angular`,
+  `@handsontable/vue`) to `^16.1.0`, the last line of that package, which 17.0 removed. The React and Vue
+  ones accept `handsontable` 19 as a peer; `@handsontable/angular` 16.x peer-requires `^16.0.0`, so npm
+  refuses it next to 19. When you port, replace the entry with the successor at the core's range; when
+  the port waits for the user, say that the project does not install or run as intended until then.
 
 **`manual`: the code stops working, throws, is removed or is deprecated. Change it.** `example` is
 taken from the migration guide: it shows the shape to aim for, never the user's code. `suggestions`
@@ -3465,8 +3474,8 @@ SCSS `<style>` block are rewritten and marked like any other file. Not seen at a
 imported from another file.
 
 **A project several majors behind.** One run chains every step, so the report mixes versions: the
-`ruleId` prefix and the `notAutomated` `version` name the step, and `notAutomated` grows long (76 entries
-from 6.2 to 19.0 on a one-file project). Judge them all as below, and also:
+`ruleId` prefix and the `notAutomated` `version` name the step, and `notAutomated` grows long (over 70
+entries from 6.2 to 19.0 on a small project). Judge them all as below, and also:
 
 - **Handsontable Pro 6.** `7.0.0/package-rename` renames `handsontable-pro` and `@handsontable-pro/*` to
   `handsontable` and `@handsontable/*` in imports, `require()` and stylesheet imports, and
@@ -3477,14 +3486,30 @@ from 6.2 to 19.0 on a one-file project). Judge them all as below, and also:
   `@handsontable/react` (replaced by `@handsontable/react-wrapper` in 15.0), `@handsontable/angular`
   (replaced by `@handsontable/angular-wrapper` for Angular 16+ in 16.0), and the Vue 2 wrapper
   `@handsontable/vue` (deprecated in 16.1, removed in 17.0; `@handsontable/vue3` needs Vue 3, a decision for
-  the user). Port each component from its guide, not by renaming the import.
+  the user). Port each component from its guide, not by renaming the import. `@handsontable/react-wrapper`
+  needs React 18 or later and `@handsontable/angular-wrapper` Angular 16 to 22 (their peer ranges). On
+  an older framework the port waits for a framework upgrade, which is the user's decision, as Vue 3 is.
 - **One migration covers a whole line** (8.x, 15.x, 16.x), so a project already inside it skips that
-  step's rules. On 8.0 to 8.2, run `--from 7.4 --only "8.0.0/deep-import-paths" --dry-run`; with
+  step's rules. On 8.0 to 8.2 the old deep import paths still worked (8.3 removed them), so run
+  `--from 7.4 --only "8.0.0/deep-import-paths" --dry-run`; with
   `@handsontable/react` on 15.x, `--from 14.6 --only "15.0.0/react-*" --dry-run`; with
   `@handsontable/angular` on 16.x, `--from 15.3 --only "16.0.0/angular-*" --dry-run`.
 - **Formulas.** From 9.0 the `formulas` plugin needs a HyperFormula engine: `formulas: true` is a
   `manual` entry. A formula string in the code that HyperFormula writes another way is reported; one
-  stored in a server or a database is not seen, so tell the user to check those.
+  stored in a server or a database is not seen, so tell the user to check those. The version table of
+  the formulas guide gives `hyperformula` `^3.0.0` for Handsontable 15.1 and later.
+- **Stylesheets.** 17.0 removed `dist/handsontable.css` and `dist/handsontable.full.css` (and their `.min`
+  files). `16.1.0/legacy-stylesheet` reports an import or link of them that it reads. Both fixes its
+  message names work: the Classic theme object (`import { classicTheme } from 'handsontable/themes'`,
+  then `theme: classicTheme`), or `handsontable/styles/handsontable.min.css` with
+  `ht-theme-classic.min.css` and `themeName: 'ht-theme-classic'`. The old stylesheet styled every grid
+  of the page, so give each grid the theme, also in files without the import. When no file loads
+  Handsontable CSS, it comes from a place the tool does not read (an HTML page outside the project,
+  `angular.json` `styles`, a bundler entry): find it, or ask the user.
+- **Messages of an early step** name the API of that step. Before you write what one tells you to use,
+  check it against the later steps of the range.
+- `7.0.0/select-cell-by-prop` writes `selectCell(row, 'prop')`. It runs, but the 19.0 typings declare
+  a numeric column, so in TypeScript the type check reports it; tell the user.
 
 ## 4. Work through `notAutomated`
 
@@ -3519,17 +3544,22 @@ to the user.
 The codemod never does them, and neither do you without asking:
 
 - **License key.** It never inserts or changes one. Do not invent a key, and do not leave the removed
-  `non-commercial-and-evaluation` key in the code you hand back: 19.0 blocks the grid with it. Put the
-  placeholder line `// licenseKey: 'your-license-key'` there, say that the grid stays blocked until the
+  `non-commercial-and-evaluation` key in the code you hand back: 19.0 blocks the grid with it. There, and
+  in a grid with no key (`7.0.0/license-key-missing`, `18.1.0/license-key-missing`), put the placeholder
+  line `// licenseKey: 'your-license-key',` among the options, say that the grid stays blocked until the
   user sets a key, and explain the options in `references/licensing.md`. Among JSX props the
-  placeholder is `/* licenseKey="your-license-key" */`; `{/* ... */}` is a syntax error there. Leave
-  any other value as it is and name it in your summary. Keep the marker of this entry as the tool wrote it.
+  placeholder is `/* licenseKey="your-license-key" */`; `{/* ... */}` is a syntax error there. In a Vue
+  or Angular template, name the grid in your summary instead. The check is silent for a grid whose
+  options the tool cannot read (a spread, a prop, a settings object bound by name in a template), so
+  search every grid for `licenseKey` yourself. Leave any other value as it is and name it in your
+  summary. Keep a marker the tool wrote for the key.
 - **Sanitizer.** It reports grids that pass HTML to a surface that 18.0 stopped sanitizing. The user
   picks the sanitizer.
 - **Browser targets.** It reports Browserslist queries below the 19.0 minimums and never edits them.
 - **`peerDependencies`, `overrides`, `resolutions`, pnpm catalog entries, CDN URLs.** Reported, not
-  edited. When a `manual` entry asks for a new package, add it in the range style the project uses and
-  say so.
+  edited. Change one yourself only when its `manual` entry names the replacement (a renamed package such
+  as `handsontable-pro`, a file a later version removed); ask before you pick a range or a version. When
+  a `manual` entry asks for a new package, add it in the range style the project uses and say so.
 
 ## 6. Clear the markers
 
